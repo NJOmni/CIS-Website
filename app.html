@@ -608,19 +608,52 @@
 
       if (HOMEWORK_WRITE_ROLES.includes(currentUser.role)) {
         memberContainer.style.display = 'none';
-        gradeContainer.innerHTML = homework.map(hw => {
-          const hwSubs = submissions.filter(s => s.homeworkId === hw.id);
-          const pending = hwSubs.filter(s => !s.graded).length;
-          const graded = hwSubs.filter(s => s.graded).length;
-          return `<div class="dash-card" style="border-top:4px solid #3498db;"><div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">${hw.title}</div><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ${hw.deadline}</div><div style="font-size:0.9rem;color:#555;"><span class="cn-only">已提交：</span><span class="en-only">Submitted:</span> ${hwSubs.length} | <span class="cn-only">待批改：</span><span class="en-only">Pending:</span> ${pending} | <span class="cn-only">已批改：</span><span class="en-only">Graded:</span> ${graded}</div><div style="margin-top:12px;"><button class="btn btn-outline" style="padding:6px 14px;font-size:0.85rem;" onclick="viewHomeworkSubmissions('${hw.id}')"><span class="cn-only">查看提交</span><span class="en-only">View Submissions</span></button></div></div>`;
-        }).join('');
+        gradeContainer.innerHTML = '';
+        homework.forEach(function(hw) {
+          const hwSubs = submissions.filter(function(s) { return s.homeworkId === hw.id; });
+          const pending = hwSubs.filter(function(s) { return !s.graded; }).length;
+          const graded = hwSubs.filter(function(s) { return s.graded; }).length;
+          var card = '<div class="dash-card" style="border-top:4px solid #3498db;">';
+          card += '<div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">' + hw.title + '</div>';
+          card += '<div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ' + hw.deadline + '</div>';
+          card += '<div style="font-size:0.9rem;color:#555;"><span class="cn-only">已提交：</span><span class="en-only">Submitted:</span> ' + hwSubs.length + ' | <span class="cn-only">待批改：</span><span class="en-only">Pending:</span> ' + pending + ' | <span class="cn-only">已批改：</span><span class="en-only">Graded:</span> ' + graded + '</div>';
+          card += '<div style="margin-top:12px;"><button class="btn btn-outline" style="padding:6px 14px;font-size:0.85rem;" onclick="viewHomeworkSubmissions(\'' + hw.id + '\')"><span class="cn-only">查看提交</span><span class="en-only">View Submissions</span></button></div></div>';
+          gradeContainer.innerHTML += card;
+        });
       } else {
         gradeContainer.style.display = 'none';
-        memberContainer.innerHTML = homework.map(hw => {
-          const mySub = submissions.find(s => s.homeworkId === hw.id && s.studentId === userId);
+        memberContainer.innerHTML = '';
+        homework.forEach(function(hw) {
+          const mySub = submissions.find(function(s) { return s.homeworkId === hw.id && s.studentId === userId; });
           const isOverdue = new Date(hw.deadline) < new Date() && !mySub;
-          return `<div class="dash-card" style="border-top:4px solid ${isOverdue ? '#e74c3c' : '#3498db'};"><div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">${hw.title}</div><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">${hw.desc}</div><div style="font-size:0.9rem;color:#555;margin-bottom:12px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ${hw.deadline} | <span class="cn-only">满分：</span><span class="en-only">Full Marks:</span> ${hw.maxMarks}</div>${mySub ? `<div style="background:#e1f0e8;padding:12px;border-radius:6px;margin-bottom:12px;"><div style="font-size:0.85rem;color:#2d7753;font-weight:600;margin-bottom:4px;"><span class="cn-only">已提交</span><span class="en-only">Submitted</span></div><div style="font-size:0.9rem;">${mySub.files || mySub.text}</div>${mySub.grade !== undefined ? `<div style="font-size:0.9rem;margin-top:8px;"><span class="cn-only">得分：</span><span class="en-only">Grade:</span> ${mySub.grade}/${hw.maxMarks}</div>` : ''}${mySub.comment ? `<div style="font-size:0.9rem;margin-top:4px;"><span class="cn-only">评语：</span><span class="en-only">Comment:</span> ${mySub.comment}</div>` : ''}</div>` : `<form onsubmit="return false;" style="display:flex;gap:8px;flex-wrap:wrap;"><input type="file" id="hwFile_${hw.id}" accept=".pdf,.doc,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.zip" required style="flex:1;"><textarea id="hwText_${hw.id}" placeholder="Optional text note" style="flex:2;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;"></textarea><button type="button" class="btn btn-primary" style="padding:8px 20px;" onclick="submitHomework('${hw.id}')"><span class="cn-only">提交</span><span class="en-only">Submit</span></button></form>${isOverdue ? `<p style="color:#e74c3c;font-size:0.85rem;margin-top:8px;"><span class="cn-only">已逾期</span><span class="en-only">Overdue</span></p>` : ''}</div>`;
-        }).join('');
+          var card = '<div class="dash-card" style="border-top:4px solid ' + (isOverdue ? '#e74c3c' : '#3498db') + ';">';
+          card += '<div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">' + hw.title + '</div>';
+          card += '<div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">' + hw.desc + '</div>';
+          card += '<div style="font-size:0.9rem;color:#555;margin-bottom:12px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ' + hw.deadline + ' | <span class="cn-only">满分：</span><span class="en-only">Full Marks:</span> ' + hw.maxMarks + '</div>';
+          if (mySub) {
+            card += '<div style="background:#e1f0e8;padding:12px;border-radius:6px;margin-bottom:12px;">';
+            card += '<div style="font-size:0.85rem;color:#2d7753;font-weight:600;margin-bottom:4px;"><span class="cn-only">已提交</span><span class="en-only">Submitted</span></div>';
+            card += '<div style="font-size:0.9rem;">' + (mySub.files || mySub.text) + '</div>';
+            if (mySub.grade !== undefined) {
+              card += '<div style="font-size:0.9rem;margin-top:8px;"><span class="cn-only">得分：</span><span class="en-only">Grade:</span> ' + mySub.grade + '/' + hw.maxMarks + '</div>';
+            }
+            if (mySub.comment) {
+              card += '<div style="font-size:0.9rem;margin-top:4px;"><span class="cn-only">评语：</span><span class="en-only">Comment:</span> ' + mySub.comment + '</div>';
+            }
+            card += '</div>';
+          } else {
+            card += '<form onsubmit="return false;" style="display:flex;gap:8px;flex-wrap:wrap;">';
+            card += '<input type="file" id="hwFile_' + hw.id + '" accept=".pdf,.doc,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.zip" required style="flex:1;">';
+            card += '<textarea id="hwText_' + hw.id + '" placeholder="Optional text note" style="flex:2;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;"></textarea>';
+            card += '<button type="button" class="btn btn-primary" style="padding:8px 20px;" onclick="submitHomework(\'' + hw.id + '\')"><span class="cn-only">提交</span><span class="en-only">Submit</span></button>';
+            card += '</form>';
+            if (isOverdue) {
+              card += '<p style="color:#e74c3c;font-size:0.85rem;margin-top:8px;"><span class="cn-only">已逾期</span><span class="en-only">Overdue</span></p>';
+            }
+          }
+          card += '</div>';
+          memberContainer.innerHTML += card;
+        });
       }
     }
 
