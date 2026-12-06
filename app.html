@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Creative Invention Society</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    @media print {
+      .no-print, nav, header, .btn, .dash-card[onclick] { display: none !important; }
+      table { border: 1px solid #000 !important; }
+      th, td { border: 1px solid #000 !important; padding: 4px !important; font-size: 12px !important; }
+    }
+    .status-paid { color: #27ae60; font-weight: bold; }
+    .status-unpaid { color: #e74c3c; font-weight: bold; }
+    .status-overdue { color: #b3382c; font-weight: bold; }
+    .grade-locked { background: #f8f9fa; opacity: 0.6; }
+    .member-card { border-left: 4px solid #3498db; }
+    .member-card.leader { border-left-color: #2980b9; }
+    .member-card.admin { border-left-color: #f39c12; }
+    .member-card.academic { border-left-color: #27ae60; }
+    .log-entry { border-bottom: 1px solid #eee; padding: 10px 0; font-size: 0.9rem; }
+    .log-entry:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="logo.png" alt="CIS Logo" class="app-logo" onerror="this.style.display='none'">
+        <div class="app-title" style="font-size:1.1rem; line-height:1.2;">
+          <span class="cn-only" style="display:block;">创造与发明学会</span>
+          <span class="en-only" style="display:block;">Creative Invention Society</span>
+        </div>
+      </div>
+      <div class="user-info">
+        <span id="userName"></span>
+        <span id="userBadge" class="user-badge"></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="lang-toggle" onclick="toggleLang()">
+          <span class="cn-only">English</span>
+          <span class="en-only">中文</span>
+        </button>
+        <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="logout()">
+          <span class="cn-only">登出</span><span class="en-only">Sign Out</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">首页</span>
+        <span class="en-only">Home</span>
+      </div>
+
+      <!-- Member Dashboard -->
+      <section id="homeSection" class="content-card">
+        <div class="dashboard-grid">
+          <div class="dash-card" onclick="showSection('marksSection')">
+            <div class="dash-title"><span class="cn-only">积分</span><span class="en-only">Marks</span></div>
+          </div>
+          <div class="dash-card" onclick="showSection('announceSection')">
+            <div class="dash-title"><span class="cn-only">公告</span><span class="en-only">Announcements</span></div>
+          </div>
+          <div class="dash-card" onclick="showSection('attendanceSection')">
+            <div class="dash-title"><span class="cn-only">出勤记录</span><span class="en-only">Attendance Record</span></div>
+          </div>
+          <div class="dash-card" onclick="showSection('devicesSection')">
+            <div class="dash-title"><span class="cn-only">设备</span><span class="en-only">Devices</span></div>
+          </div>
+          <div class="dash-card" onclick="showSection('financeSection')">
+            <div class="dash-title"><span class="cn-only">财政</span><span class="en-only">Finance</span></div>
+          </div>
+          <div class="dash-card" onclick="showSection('homeworkSection')">
+            <div class="dash-title"><span class="cn-only">作业</span><span class="en-only">Homework</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Marks Section -->
+      <section id="marksSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">积分</span><span class="en-only">Marks</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('marksSection')" title="Print"><span class="cn-only">打印</span><span class="en-only">Print</span></button>
+        </div>
+        <p><span class="cn-only">你的累计积分：</span><span class="en-only">Your total marks:</span> <strong id="userMarks">0</strong> <span class="cn-only">/ 60</span><span class="en-only"> / 60</span></p>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">日期</span><span class="en-only">Date</span></th>
+              <th><span class="cn-only">活动</span><span class="en-only">Activity</span></th>
+              <th><span class="cn-only">积分</span><span class="en-only">Marks</span></th>
+            </tr>
+          </thead>
+          <tbody id="marksTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Announcements Section -->
+      <section id="announceSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">公告</span><span class="en-only">Announcements</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="announcementsList"></div>
+      </section>
+
+      <!-- Attendance Section -->
+      <section id="attendanceSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">出勤记录</span><span class="en-only">Attendance Record</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('attendanceSection')" title="Print"><span class="cn-only">打印</span><span class="en-only">Print</span></button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">日期</span><span class="en-only">Date</span></th>
+              <th><span class="cn-only">会议</span><span class="en-only">Meeting</span></th>
+              <th><span class="cn-only">状态</span><span class="en-only">Status</span></th>
+            </tr>
+          </thead>
+          <tbody id="attendanceTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Devices Section -->
+      <section id="devicesSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">设备</span><span class="en-only">Devices</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <p><span class="cn-only">你当前登记了以下设备：</span><span class="en-only">You have registered the following devices:</span></p>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">设备</span><span class="en-only">Device</span></th>
+              <th><span class="cn-only">浏览器</span><span class="en-only">Browser</span></th>
+              <th><span class="cn-only">最后登入</span><span class="en-only">Last Sign-In</span></th>
+              <th><span class="cn-only">操作</span><span class="en-only">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="devicesTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Finance Section -->
+      <section id="financeSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">财政管理</span><span class="en-only">Finance Management</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('financeSection')" title="Print"><span class="cn-only">打印报告</span><span class="en-only">Print Report</span></button>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:20px; margin-bottom:24px;">
+          <div class="dash-card" style="border-top:4px solid #27ae60;">
+            <div style="font-size:0.85rem; color:#5a6963; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;"><span class="cn-only">本月收入</span><span class="en-only">Income This Month</span></div>
+            <div style="font-size:2rem; font-weight:700; color:#27ae60;" id="financeIncome">RM 0.00</div>
+          </div>
+          <div class="dash-card" style="border-top:4px solid #e74c3c;">
+            <div style="font-size:0.85rem; color:#5a6963; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;"><span class="cn-only">本月支出</span><span class="en-only">Expense This Month</span></div>
+            <div style="font-size:2rem; font-weight:700; color:#e74c3c;" id="financeExpense">RM 0.00</div>
+          </div>
+          <div class="dash-card" style="border-top:4px solid #3498db;">
+            <div style="font-size:0.85rem; color:#5a6963; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;"><span class="cn-only">目前结余</span><span class="en-only">Current Balance</span></div>
+            <div style="font-size:2rem; font-weight:700; color:#2c3e50;" id="financeBalance">RM 0.00</div>
+          </div>
+        </div>
+        <div id="financeAddForm" style="margin-bottom:24px; display:none;">
+          <div class="section-title" style="border-bottom:none; margin-bottom:16px;">
+            <span><span class="cn-only">录入收支</span><span class="en-only">Add Income/Expense</span></span>
+          </div>
+          <form id="financeForm" onsubmit="return false;" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; align-items:end;">
+            <div class="form-group">
+              <label><span class="cn-only">类型</span><span class="en-only">Type</span></label>
+              <select id="financeType"><option value="income"><span class="cn-only">收入</span><span class="en-only">Income</span></option><option value="expense"><span class="cn-only">支出</span><span class="en-only">Expense</span></option></select>
+            </div>
+            <div class="form-group">
+              <label><span class="cn-only">日期</span><span class="en-only">Date</span></label>
+              <input type="date" id="financeDate">
+            </div>
+            <div class="form-group">
+              <label><span class="cn-only">金额 (RM)</span><span class="en-only">Amount (RM)</span></label>
+              <input type="number" id="financeAmount" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label><span class="cn-only">说明</span><span class="en-only">Description</span></label>
+              <input type="text" id="financeDesc" placeholder="e.g. 会费收入 / 活动材料">
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label><span class="cn-only">收据照片</span><span class="en-only">Receipt Photo</span></label>
+              <input type="file" id="financePhoto" accept="image/*">
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <button type="button" class="btn btn-primary" onclick="submitFinance()"><span class="cn-only">录入</span><span class="en-only">Add Entry</span></button>
+            </div>
+          </form>
+        </div>
+        <div class="section-title" style="margin-top:24px;">
+          <span><span class="cn-only">收支明细</span><span class="en-only">Transaction History</span></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">日期</span><span class="en-only">Date</span></th>
+              <th><span class="cn-only">类型</span><span class="en-only">Type</span></th>
+              <th><span class="cn-only">说明</span><span class="en-only">Description</span></th>
+              <th><span class="cn-only">金额 (RM)</span><span class="en-only">Amount (RM)</span></th>
+              <th><span class="cn-only">录入人</span><span class="en-only">Entered By</span></th>
+            </tr>
+          </thead>
+          <tbody id="financeTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Homework Section -->
+      <section id="homeworkSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">作业管理</span><span class="en-only">Homework Management</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="homeworkPublishForm" style="margin-bottom:24px; display:none;">
+          <div class="section-title" style="border-bottom:none; margin-bottom:16px;">
+            <span><span class="cn-only">发布作业</span><span class="en-only">Publish Homework</span></span>
+          </div>
+          <form id="homeworkForm" onsubmit="return false;" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; align-items:end;">
+            <div class="form-group"><label><span class="cn-only">作业标题</span><span class="en-only">Homework Title</span></label><input type="text" id="hwTitle" required placeholder="e.g. 发明计划书初稿"></div>
+            <div class="form-group"><label><span class="cn-only">说明</span><span class="en-only">Description</span></label><input type="text" id="hwDesc" placeholder="Optional description"></div>
+            <div class="form-group"><label><span class="cn-only">缴交期限</span><span class="en-only">Deadline</span></label><input type="date" id="hwDeadline" required></div>
+            <div class="form-group"><label><span class="cn-only">满分</span><span class="en-only">Full Marks</span></label><input type="number" id="hwMaxMarks" min="1" max="60" value="10" required></div>
+            <div class="form-group" style="grid-column:1/-1;"><button type="button" class="btn btn-primary" onclick="publishHomework()"><span class="cn-only">发布</span><span class="en-only">Publish</span></button></div>
+          </form>
+        </div>
+        <div id="homeworkMemberList" style="margin-bottom:24px;">
+          <div class="section-title" style="margin-bottom:16px;">
+            <span><span class="cn-only">我的作业</span><span class="en-only">My Homework</span></span>
+          </div>
+          <div id="hwMemberCards"></div>
+        </div>
+        <div id="homeworkGradeList" style="display:none;">
+          <div class="section-title" style="margin-bottom:16px;">
+            <span><span class="cn-only">批改作业</span><span class="en-only">Grade Homework</span></span>
+          </div>
+          <div id="hwGradeCards"></div>
+        </div>
+      </section>
+
+      <!-- Member Roster Section -->
+      <section id="rosterSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">会员名单</span><span class="en-only">Member Roster</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('rosterSection')" title="Print"><span class="cn-only">打印名单</span><span class="en-only">Print Roster</span></button>
+        </div>
+        <div id="rosterAddForm" style="margin-bottom:24px; display:none;">
+          <div class="section-title" style="border-bottom:none; margin-bottom:16px;">
+            <span><span class="cn-only">新增会员</span><span class="en-only">Add Member</span></span>
+          </div>
+          <form id="rosterForm" onsubmit="return false;" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:16px; align-items:end;">
+            <div class="form-group"><label><span class="cn-only">姓名</span><span class="en-only">Name</span></label><input type="text" id="rosterName" required placeholder="Full name"></div>
+            <div class="form-group"><label><span class="cn-only">学号</span><span class="en-only">Student ID</span></label><input type="text" id="rosterSid" required placeholder="e.g. 224601"></div>
+            <div class="form-group"><label><span class="cn-only">班级</span><span class="en-only">Class</span></label><input type="text" id="rosterClass" required placeholder="e.g. 2A"></div>
+            <div class="form-group"><label><span class="cn-only">文教组</span><span class="en-only">Group</span></label><select id="rosterGroup"><option value="A">文教组 A / Group A</option><option value="B">文教组 B / Group B</option><option value="C">文教组 C / Group C</option><option value="D">文教组 D / Group D</option><option value="E">文教组 E / Group E</option></select></div>
+            <div class="form-group"><label><span class="cn-only">职位</span><span class="en-only">Position</span></label><select id="rosterPosition"><option value="member">会员 / Member</option><option value="academic">文教理事 / Academic Officer</option><option value="admin">行政组 / Admin Officer</option><option value="leader">领导层 / Leadership</option><option value="consultant">顾问 / Consultant</option></select></div>
+            <div class="form-group" style="grid-column:1/-1;"><button type="button" class="btn btn-primary" onclick="addMember()"><span class="cn-only">新增</span><span class="en-only">Add Member</span></button></div>
+          </form>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">姓名</span><span class="en-only">Name</span></th>
+              <th><span class="cn-only">学号</span><span class="en-only">Student ID</span></th>
+              <th><span class="cn-only">班级</span><span class="en-only">Class</span></th>
+              <th><span class="cn-only">文教组</span><span class="en-only">Group</span></th>
+              <th><span class="cn-only">职位</span><span class="en-only">Position</span></th>
+              <th><span class="cn-only">会费状态</span><span class="en-only">Fee Status</span></th>
+              <th><span class="cn-only">操作</span><span class="en-only">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="rosterTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Fee Management Section -->
+      <section id="feeSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">会费管理</span><span class="en-only">Fee Management</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('feeSection')" title="Print"><span class="cn-only">打印报告</span><span class="en-only">Print Report</span></button>
+        </div>
+        <div style="margin-bottom:20px;">
+          <div class="form-group" style="display:inline-block; margin-right:20px;">
+            <label><span class="cn-only">会费缴交截止日</span><span class="en-only">Fee Due Date</span></label>
+            <input type="date" id="feeDueDate" onchange="saveFeeDueDate()">
+          </div>
+          <div style="display:inline-block; margin-right:20px;">
+            <button class="btn btn-primary" onclick="resetFeeSemester()"><span class="cn-only">开始新学期</span><span class="en-only">New Semester</span></button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">姓名</span><span class="en-only">Name</span></th>
+              <th><span class="cn-only">学号</span><span class="en-only">Student ID</span></th>
+              <th><span class="cn-only">状态</span><span class="en-only">Status</span></th>
+              <th><span class="cn-only">缴交日期</span><span class="en-only">Payment Date</span></th>
+              <th><span class="cn-only">操作</span><span class="en-only">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="feeTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Operation Log Section -->
+      <section id="logSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">操作日志</span><span class="en-only">Operation Log</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('logSection')" title="Print"><span class="cn-only">打印日志</span><span class="en-only">Print Log</span></button>
+        </div>
+        <div id="logTableBody"></div>
+      </section>
+
+      <!-- Grade Management Section -->
+      <section id="gradeSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">成绩管理</span><span class="en-only">Grade Management</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="printSection('gradeSection')" title="Print"><span class="cn-only">打印成绩单</span><span class="en-only">Print Score Sheet</span></button>
+        </div>
+        <div style="margin-bottom:20px;">
+          <div class="form-group" style="display:inline-block; margin-right:20px;">
+            <label><span class="cn-only">成绩输入截止日</span><span class="en-only">Grade Entry Deadline</span></label>
+            <input type="date" id="gradeDeadline" onchange="saveGradeDeadline()">
+          </div>
+          <div style="display:inline-block; margin-right:20px;">
+            <button class="btn btn-primary" onclick="lockAllGrades()"><span class="cn-only">锁定所有成绩</span><span class="en-only">Lock All Grades</span></button>
+          </div>
+          <div style="display:inline-block; margin-right:20px;">
+            <button class="btn btn-outline" onclick="unlockAllGrades()"><span class="cn-only">解锁成绩</span><span class="en-only">Unlock Grades</span></button>
+          </div>
+        </div>
+        <div id="gradeStatusMsg" style="margin-bottom:15px; font-size:0.9rem; color:#5a6963;"></div>
+        <table>
+          <thead>
+            <tr>
+              <th><span class="cn-only">姓名</span><span class="en-only">Name</span></th>
+              <th><span class="cn-only">学号</span><span class="en-only">Student ID</span></th>
+              <th><span class="cn-only">团考 (20)</span><span class="en-only">Group Exam (20)</span></th>
+              <th><span class="cn-only">发明计划书 (10)</span><span class="en-only">Invention Proposal (10)</span></th>
+              <th><span class="cn-only">项目作业 (10)</span><span class="en-only">Project Work (10)</span></th>
+              <th><span class="cn-only">主题作业 (10)</span><span class="en-only">Theme Work (10)</span></th>
+              <th><span class="cn-only">组内作业 (5)</span><span class="en-only">In-group Work (5)</span></th>
+              <th><span class="cn-only">纪律分 (5)</span><span class="en-only">Conduct (5)</span></th>
+              <th><span class="cn-only">总分 /60</span><span class="en-only">Total /60</span></th>
+              <th><span class="cn-only">状态</span><span class="en-only">Status</span></th>
+            </tr>
+          </thead>
+          <tbody id="gradeTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Grade Entry Modal -->
+      <div id="gradeEntryModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+        <div class="content-card" style="max-width:500px; padding:30px;">
+          <div style="font-size:1.2rem; font-weight:700; margin-bottom:20px;"><span class="cn-only">输入分数</span><span class="en-only">Enter Score</span></div>
+          <form id="gradeEntryForm" onsubmit="return false;">
+            <input type="hidden" id="editMemberId">
+            <input type="hidden" id="editItemIndex">
+            <div class="form-group"><label id="editItemLabel"></label><input type="number" id="editScoreValue" min="0" max="60" step="1" required></div>
+            <div style="display:flex; gap:10px;">
+              <button type="button" class="btn btn-primary" onclick="saveGradeEntry()"><span class="cn-only">保存</span><span class="en-only">Save</span></button>
+              <button type="button" class="btn btn-outline" onclick="closeGradeModal()"><span class="cn-only">取消</span><span class="en-only">Cancel</span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <footer>
+        <p><span class="cn-only">© 2026 创造与发明学会。演示版本，数据仅保存在本浏览器。</span><br><span class="en-only">© 2026 Creative Invention Society. Demo version, data stored in this browser only.</span></p>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // ===== CONFIGURATION =====
+    const ROLE_ACCESS = {
+      member: ['home', 'marks', 'announce', 'attendance', 'devices', 'finance', 'homework', 'roster', 'fee', 'log'],
+      consultant: ['home', 'marks', 'announce', 'attendance', 'devices', 'consultant', 'finance', 'homework', 'roster', 'fee', 'log', 'grade'],
+      server: ['home', 'marks', 'announce', 'attendance', 'devices', 'consultant', 'server', 'finance', 'homework', 'roster', 'fee', 'log', 'grade']
+    };
+    const ROLE_LABELS = {
+      member: { cn: '会员', en: 'Member' },
+      consultant: { cn: '顾问', en: 'Consultant' },
+      server: { cn: '服务器管理员', en: 'Server Manager' }
+    };
+    const ROLE_BADGE_CLASSES = { member: 'role-member', consultant: 'role-consultant', server: 'role-server' };
+    const FINANCE_WRITE_ROLES = ['server', 'consultant'];
+    const HOMEWORK_WRITE_ROLES = ['server', 'consultant'];
+    const ROSTER_WRITE_ROLES = ['server', 'consultant'];
+    const FEE_WRITE_ROLES = ['server', 'consultant'];
+    const GRADE_WRITE_ROLES = ['server', 'consultant'];
+    const LOG_VIEW_ROLES = ['server', 'consultant'];
+    const GRADE_ITEMS = [
+      { name: '团考', en: 'Group Exam', max: 20 },
+      { name: '发明计划书', en: 'Invention Proposal', max: 10 },
+      { name: '项目作业', en: 'Project Work', max: 10 },
+      { name: '主题作业', en: 'Theme Work', max: 10 },
+      { name: '组内作业', en: 'In-group Work', max: 5 },
+      { name: '纪律分', en: 'Conduct', max: 5 }
+    ];
+
+    let currentUser = null;
+    let currentLang = 'zh';
+    let appInitialized = false;
+
+    // ===== SAFE DOM HELPERS =====
+    function $id(id) { return document.getElementById(id); }
+    function safeText(id, text) { const el = $id(id); if (el) el.textContent = text; }
+    function safeDisplay(id, value) { const el = $id(id); if (el) el.style.display = value; }
+    function safeClass(id, className) { const el = $id(id); if (el) el.className = className; }
+
+    // ===== LOGGING =====
+    function addLog(action, details) {
+      try {
+        const logs = JSON.parse(localStorage.getItem('cis_logs') || '[]');
+        logs.unshift({ id: Date.now(), action, details, who: currentUser.name + ' (' + currentUser.id + ')', whoRole: currentUser.role, timestamp: new Date().toISOString() });
+        localStorage.setItem('cis_logs', JSON.stringify(logs));
+      } catch(e) {}
+    }
+
+    // ===== INIT =====
+    function initApp() {
+      try {
+        safeText('userName', currentUser.name);
+        safeText('userBadge', currentLang === 'zh' ? ROLE_LABELS[currentUser.role].cn : ROLE_LABELS[currentUser.role].en);
+        safeClass('userBadge', 'user-badge ' + ROLE_BADGE_CLASSES[currentUser.role]);
+
+        const allowed = ROLE_ACCESS[currentUser.role] || [];
+
+        safeDisplay('academicSection', 'none');
+        safeDisplay('adminSection', 'none');
+        safeDisplay('leaderSection', 'none');
+        safeDisplay('consultantSection', 'none');
+        safeDisplay('serverSection', 'none');
+        safeDisplay('rosterSection', 'none');
+        safeDisplay('feeSection', 'none');
+        safeDisplay('logSection', 'none');
+        safeDisplay('gradeSection', 'none');
+
+        if (allowed.includes('academic')) safeDisplay('academicSection', 'block');
+        if (allowed.includes('admin')) safeDisplay('adminSection', 'block');
+        if (allowed.includes('leader')) safeDisplay('leaderSection', 'block');
+        if (allowed.includes('consultant')) safeDisplay('consultantSection', 'block');
+        if (allowed.includes('server')) safeDisplay('serverSection', 'block');
+        if (allowed.includes('roster')) safeDisplay('rosterSection', 'block');
+        if (allowed.includes('fee')) safeDisplay('feeSection', 'block');
+        if (allowed.includes('log')) safeDisplay('logSection', 'block');
+        if (allowed.includes('grade')) safeDisplay('gradeSection', 'block');
+
+        safeDisplay('financeAddForm', FINANCE_WRITE_ROLES.includes(currentUser.role) ? 'block' : 'none');
+        safeDisplay('homeworkPublishForm', HOMEWORK_WRITE_ROLES.includes(currentUser.role) ? 'block' : 'none');
+        safeDisplay('homeworkGradeList', HOMEWORK_WRITE_ROLES.includes(currentUser.role) ? 'block' : 'none');
+        safeDisplay('rosterAddForm', ROSTER_WRITE_ROLES.includes(currentUser.role) ? 'block' : 'none');
+        safeDisplay('gradeLockControls', GRADE_WRITE_ROLES.includes(currentUser.role) ? 'block' : 'none');
+
+        const financeDate = $id('financeDate'); if (financeDate) financeDate.valueAsDate = new Date();
+        const hwDeadline = $id('hwDeadline'); if (hwDeadline) hwDeadline.valueAsDate = new Date();
+        const feeDueDate = $id('feeDueDate'); if (feeDueDate) feeDueDate.value = localStorage.getItem('cis_fee_due_date') || '';
+        const gradeDeadline = $id('gradeDeadline'); if (gradeDeadline) gradeDeadline.value = localStorage.getItem('cis_grade_deadline') || '';
+
+        loadAllData();
+        showSection('homeSection');
+      } catch(e) {
+        console.error('Init error:', e);
+        alert('页面加载出错 / Page load error');
+      }
+    }
+
+    // ===== NAVIGATION =====
+    function showSection(sectionId) {
+      document.querySelectorAll('section').forEach(s => s.style.display = 'none');
+      $id(sectionId).style.display = 'block';
+      const titles = {
+        homeSection: { cn: '首页', en: 'Home' },
+        marksSection: { cn: '积分', en: 'Marks' },
+        announceSection: { cn: '公告', en: 'Announcements' },
+        attendanceSection: { cn: '出勤记录', en: 'Attendance Record' },
+        devicesSection: { cn: '设备', en: 'Devices' },
+        financeSection: { cn: '财政管理', en: 'Finance Management' },
+        homeworkSection: { cn: '作业管理', en: 'Homework Management' },
+        rosterSection: { cn: '会员名单', en: 'Member Roster' },
+        feeSection: { cn: '会费管理', en: 'Fee Management' },
+        logSection: { cn: '操作日志', en: 'Operation Log' },
+        gradeSection: { cn: '成绩管理', en: 'Grade Management' }
+      };
+      const t = titles[sectionId];
+      if (t) $id('pageTitle').innerHTML = '<span class="cn-only">' + t.cn + '</span><span class="en-only">' + t.en + '</span>';
+      window.scrollTo(0, 0);
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      document.body.className = 'lang-' + currentLang;
+      localStorage.setItem('cis_lang', currentLang);
+      updateLanguageDisplay();
+    }
+
+    function updateLanguageDisplay() {
+      document.querySelectorAll('.cn-only').forEach(el => el.style.display = currentLang === 'zh' ? 'inline' : 'none');
+      document.querySelectorAll('.en-only').forEach(el => el.style.display = currentLang === 'en' ? 'inline' : 'none');
+    }
+
+    function logout() {
+      localStorage.removeItem('cis_user');
+      appInitialized = false;
+      window.location.href = 'login.html';
+    }
+
+    // ===== PRINT =====
+    function printSection(sectionId) {
+      const content = $id(sectionId).innerHTML;
+      const pw = window.open('', '_blank');
+      pw.document.write('<html><head><title>Print</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:8px;text-align:left;font-size:13px}th{background:#f0f0f0}.no-print,.btn,nav,header{display:none}</style></head><body><h2>Creative Invention Society</h2>' + content + '</body></html>');
+      pw.document.close();
+      pw.onload = () => { pw.print(); pw.close(); };
+    }
+
+    // ===== MARKS =====
+    function loadMarks() {
+      const marks = [
+        { date: '2026-12-04', activity: { cn: '自由制作时间', en: 'Open Build Time' }, marks: 10 },
+        { date: '2026-12-02', activity: { cn: '技能分享会', en: 'Skill-Sharing Session' }, marks: 8 },
+        { date: '2026-11-30', activity: { cn: '原型制作工作坊', en: 'Prototyping Workshop' }, marks: 15 },
+        { date: '2026-11-25', activity: { cn: '社团会议', en: 'Club Meeting' }, marks: 5 },
+        { date: '2026-11-18', activity: { cn: '项目贡献', en: 'Project Contribution' }, marks: 20 }
+      ];
+      const total = marks.reduce((sum, m) => sum + m.marks, 0);
+      safeText('userMarks', total);
+      $id('marksTableBody').innerHTML = marks.map(m => `<tr><td>${m.date}</td><td><span class="cn-only">${m.activity.cn}</span><span class="en-only">${m.activity.en}</span></td><td>+${m.marks}</td></tr>`).join('');
+    }
+
+    // ===== ATTENDANCE =====
+    function loadAttendance() {
+      const records = [
+        { date: '2026-12-04', meeting: { cn: '自由制作时间', en: 'Open Build Time' }, status: 'present' },
+        { date: '2026-12-02', meeting: { cn: '技能分享会', en: 'Skill-Sharing Session' }, status: 'present' },
+        { date: '2026-11-30', meeting: { cn: '原型制作工作坊', en: 'Prototyping Workshop' }, status: 'present' },
+        { date: '2026-11-25', meeting: { cn: '社团会议', en: 'Club Meeting' }, status: 'absent' }
+      ];
+      const statusLabels = { present: { cn: '出席', en: 'Present' }, absent: { cn: '缺席', en: 'Absent' }, late: { cn: '迟到', en: 'Late' } };
+      $id('attendanceTableBody').innerHTML = records.map(r => `<tr><td>${r.date}</td><td><span class="cn-only">${r.meeting.cn}</span><span class="en-only">${r.meeting.en}</span></td><td class="status-${r.status}"><span class="cn-only">${statusLabels[r.status].cn}</span><span class="en-only">${statusLabels[r.status].en}</span></td></tr>`).join('');
+    }
+
+    // ===== DEVICES =====
+    function loadDevices() {
+      const devices = [
+        { device: 'iPhone', browser: 'Safari / iPhone', time: '2 hours ago' },
+        { device: 'Windows PC', browser: 'Edge / Windows', time: '1 day ago' }
+      ];
+      $id('devicesTableBody').innerHTML = devices.map(d => `<tr><td>${d.device}</td><td>${d.browser}</td><td>${d.time}</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="removeDevice()"><span class="cn-only">退出</span><span class="en-only">Sign Out</span></button></td></tr>`).join('');
+    }
+
+    function removeDevice() { addLog('Device removed', ''); loadDevices(); }
+
+    // ===== ANNOUNCEMENTS =====
+    function loadAnnouncements() {
+      const announcements = [
+        { date: '2026-12-05', title: { cn: '冬季发明展—立即报名！', en: 'Winter Invention Fair – Sign Up Now!' }, body: { cn: '12月20日星期六举行，主礼堂。', en: 'Saturday, December 20, Main Hall.' } },
+        { date: '2026-12-01', title: { cn: '新的 3D 打印机已到货！', en: 'New 3D Printer Arrived!' }, body: { cn: '周三技能分享会有培训演示。', en: 'Training demo at Wednesday skill-sharing session.' } },
+        { date: '2026-11-25', title: { cn: '假期日程安排', en: 'Holiday Break Schedule' }, body: { cn: '12月24日至1月2日无会议。', en: 'No meetings Dec 24 – Jan 2.' } }
+      ];
+      $id('announcementsList').innerHTML = announcements.map(a => `<div style="background:#fff;border-left:4px solid #3498db;padding:16px;margin-bottom:16px;border-radius:0 8px 8px 0;box-shadow:0 2px 5px rgba(0,0,0,0.08);"><div style="font-size:0.85rem;color:#7f8c8d;margin-bottom:8px;">${a.date}</div><h4 style="color:#2c3e50;margin-bottom:8px;"><span class="cn-only">${a.title.cn}</span><span class="en-only">${a.title.en}</span></h4><p style="color:#555;"><span class="cn-only">${a.body.cn}</span><span class="en-only">${a.body.en}</span></p></div>`).join('');
+    }
+
+    // ===== FINANCE =====
+    function loadFinance() {
+      const finance = JSON.parse(localStorage.getItem('cis_finance') || '[]');
+      const now = new Date();
+      const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      let income = 0, expense = 0;
+      finance.forEach(f => { const fm = f.date.substring(0, 7); if (fm === currentMonth) { if (f.type === 'income') income += f.amount; if (f.type === 'expense') expense += f.amount; } });
+      safeText('financeIncome', 'RM ' + income.toFixed(2));
+      safeText('financeExpense', 'RM ' + expense.toFixed(2));
+      safeText('financeBalance', 'RM ' + (income - expense).toFixed(2));
+      $id('financeTableBody').innerHTML = [...finance].sort((a, b) => new Date(b.date) - new Date(a.date)).map(f => `<tr><td>${f.date}</td><td><span class="cn-only">${f.type === 'income' ? '收入' : '支出'}</span><span class="en-only">${f.type === 'income' ? 'Income' : 'Expense'}</span></td><td>${f.desc}</td><td style="color:${f.type === 'income' ? '#27ae60' : '#e74c3c'};font-weight:600;">${f.type === 'income' ? '+' : '-'}${f.amount.toFixed(2)}</td><td>${f.enteredBy}</td></tr>`).join('');
+    }
+
+    window.submitFinance = function() {
+      const finance = JSON.parse(localStorage.getItem('cis_finance') || '[]');
+      finance.push({ id: Date.now(), type: $id('financeType').value, date: $id('financeDate').value, amount: parseFloat($id('financeAmount').value), desc: $id('financeDesc').value, photo: $id('financePhoto').files[0] ? $id('financePhoto').files[0].name : '', enteredBy: currentUser.name + ' (' + currentUser.id + ')', timestamp: new Date().toISOString() });
+      localStorage.setItem('cis_finance', JSON.stringify(finance));
+      addLog('Finance entry', $id('financeType').value + ': ' + $id('financeDesc').value);
+      $id('financeForm').reset();
+      $id('financeDate').valueAsDate = new Date();
+      loadFinance();
+    };
+
+    // ===== HOMEWORK =====
+    function loadHomework() {
+      const homework = JSON.parse(localStorage.getItem('cis_homework') || '[]');
+      const submissions = JSON.parse(localStorage.getItem('cis_homework_submissions') || '[]');
+      const userId = currentUser.id;
+      const memberContainer = $id('hwMemberCards');
+      const gradeContainer = $id('hwGradeCards');
+
+      if (HOMEWORK_WRITE_ROLES.includes(currentUser.role)) {
+        memberContainer.style.display = 'none';
+        gradeContainer.innerHTML = homework.map(hw => {
+          const hwSubs = submissions.filter(s => s.homeworkId === hw.id);
+          const pending = hwSubs.filter(s => !s.graded).length;
+          const graded = hwSubs.filter(s => s.graded).length;
+          return `<div class="dash-card" style="border-top:4px solid #3498db;"><div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">${hw.title}</div><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ${hw.deadline}</div><div style="font-size:0.9rem;color:#555;"><span class="cn-only">已提交：</span><span class="en-only">Submitted:</span> ${hwSubs.length} | <span class="cn-only">待批改：</span><span class="en-only">Pending:</span> ${pending} | <span class="cn-only">已批改：</span><span class="en-only">Graded:</span> ${graded}</div><div style="margin-top:12px;"><button class="btn btn-outline" style="padding:6px 14px;font-size:0.85rem;" onclick="viewHomeworkSubmissions('${hw.id}')"><span class="cn-only">查看提交</span><span class="en-only">View Submissions</span></button></div></div>`;
+        }).join('');
+      } else {
+        gradeContainer.style.display = 'none';
+        memberContainer.innerHTML = homework.map(hw => {
+          const mySub = submissions.find(s => s.homeworkId === hw.id && s.studentId === userId);
+          const isOverdue = new Date(hw.deadline) < new Date() && !mySub;
+          return `<div class="dash-card" style="border-top:4px solid ${isOverdue ? '#e74c3c' : '#3498db'};"><div style="font-size:0.85rem;color:#5a6963;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">${hw.title}</div><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">${hw.desc}</div><div style="font-size:0.9rem;color:#555;margin-bottom:12px;"><span class="cn-only">截止：</span><span class="en-only">Deadline:</span> ${hw.deadline} | <span class="cn-only">满分：</span><span class="en-only">Full Marks:</span> ${hw.maxMarks}</div>${mySub ? `<div style="background:#e1f0e8;padding:12px;border-radius:6px;margin-bottom:12px;"><div style="font-size:0.85rem;color:#2d7753;font-weight:600;margin-bottom:4px;"><span class="cn-only">已提交</span><span class="en-only">Submitted</span></div><div style="font-size:0.9rem;">${mySub.files || mySub.text}</div>${mySub.grade !== undefined ? `<div style="font-size:0.9rem;margin-top:8px;"><span class="cn-only">得分：</span><span class="en-only">Grade:</span> ${mySub.grade}/${hw.maxMarks}</div>` : ''}${mySub.comment ? `<div style="font-size:0.9rem;margin-top:4px;"><span class="cn-only">评语：</span><span class="en-only">Comment:</span> ${mySub.comment}</div>` : ''}</div>` : `<form onsubmit="return false;" style="display:flex;gap:8px;flex-wrap:wrap;"><input type="file" id="hwFile_${hw.id}" accept=".pdf,.doc,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.zip" required style="flex:1;"><textarea id="hwText_${hw.id}" placeholder="Optional text note" style="flex:2;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;"></textarea><button type="button" class="btn btn-primary" style="padding:8px 20px;" onclick="submitHomework('${hw.id}')"><span class="cn-only">提交</span><span class="en-only">Submit</span></button></form>${isOverdue ? `<p style="color:#e74c3c;font-size:0.85rem;margin-top:8px;"><span class="cn-only">已逾期</span><span class="en-only">Overdue</span></p>` : ''}</div>`;
+        }).join('');
+      }
+    }
+
+    window.submitHomework = function(homeworkId) {
+      const files = $id('hwFile_' + homeworkId).files;
+      const text = $id('hwText_' + homeworkId).value;
+      const submissions = JSON.parse(localStorage.getItem('cis_homework_submissions') || '[]');
+      submissions.push({ id: Date.now(), homeworkId, studentId: currentUser.id, studentName: currentUser.name, files: files.length ? files.map(f => f.name).join(', ') : '', text, graded: false, grade: null, comment: '', submittedAt: new Date().toISOString() });
+      localStorage.setItem('cis_homework_submissions', JSON.stringify(submissions));
+      addLog('Homework submitted', 'Homework #' + homeworkId);
+      loadHomework();
+    };
+
+    window.viewHomeworkSubmissions = function(homeworkId) {
+      const homework = JSON.parse(localStorage.getItem('cis_homework') || '[]');
+      const submissions = JSON.parse(localStorage.getItem('cis_homework_submissions') || '[]');
+      const hw = homework.find(h => h.id === homeworkId);
+      const hwSubs = submissions.filter(s => s.homeworkId === homeworkId);
+      alert(hw.title + '\n\n' + hwSubs.map(s => s.studentName + ': ' + (s.files || s.text) + (s.grade !== undefined ? ' (Grade: ' + s.grade + '/' + hw.maxMarks + ')' : '')).join('\n') || 'No submissions yet.');
+    };
+
+    window.publishHomework = function() {
+      const homework = JSON.parse(localStorage.getItem('cis_homework') || '[]');
+      homework.push({ id: Date.now(), title: $id('hwTitle').value, desc: $id('hwDesc').value, deadline: $id('hwDeadline').value, maxMarks: parseInt($id('hwMaxMarks').value), publishedBy: currentUser.name + ' (' + currentUser.id + ')', publishedAt: new Date().toISOString() });
+      localStorage.setItem('cis_homework', JSON.stringify(homework));
+      addLog('Homework published', $id('hwTitle').value);
+      $id('homeworkForm').reset();
+      $id('hwDeadline').valueAsDate = new Date();
+      loadHomework();
+    };
+
+    // ===== ROSTER =====
+    function loadRoster() {
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      const fees = JSON.parse(localStorage.getItem('cis_fees') || '[]');
+      const canWrite = ROSTER_WRITE_ROLES.includes(currentUser.role);
+      $id('rosterTableBody').innerHTML = members.map(m => {
+        const fee = fees.find(f => f.memberId === m.id);
+        const status = fee ? fee.status : 'unpaid';
+        const statusClass = status === 'paid' ? 'status-paid' : status === 'overdue' ? 'status-overdue' : 'status-unpaid';
+        const statusText = status === 'paid' ? { cn: '已缴', en: 'Paid' } : status === 'overdue' ? { cn: '严重拖欠', en: 'Overdue' } : { cn: '未缴', en: 'Unpaid' };
+        let actionBtns = '';
+        if (canWrite) actionBtns = `<button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="editMember('${m.id}')"><span class="cn-only">编辑</span><span class="en-only">Edit</span></button> <button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;color:#e74c3c;" onclick="deleteMember('${m.id}')"><span class="cn-only">删除</span><span class="en-only">Delete</span></button>`;
+        return `<tr class="member-card ${m.position}"><td>${m.name}</td><td>${m.id}</td><td>${m.className}</td><td>${m.group}</td><td>${m.position}</td><td class="${statusClass}"><span class="cn-only">${statusText.cn}</span><span class="en-only">${statusText.en}</span></td><td>${actionBtns}</td></tr>`;
+      }).join('');
+    }
+
+    window.addMember = function() {
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      members.push({ id: 'mb' + $id('rosterSid').value, name: $id('rosterName').value, sid: $id('rosterSid').value, className: $id('rosterClass').value, group: $id('rosterGroup').value, position: $id('rosterPosition').value, createdAt: new Date().toISOString() });
+      localStorage.setItem('cis_members', JSON.stringify(members));
+      addLog('Member added', $id('rosterName').value + ' (' + $id('rosterSid').value + ')');
+      $id('rosterForm').reset();
+      loadRoster();
+      loadFee();
+      loadGrades();
+    };
+
+    window.editMember = function(id) {
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      const m = members.find(m => m.id === id);
+      if (!m) return;
+      $id('rosterName').value = m.name;
+      $id('rosterSid').value = m.sid;
+      $id('rosterClass').value = m.className;
+      $id('rosterGroup').value = m.group;
+      $id('rosterPosition').value = m.position;
+      deleteMember(id);
+    };
+
+    window.deleteMember = function(id) {
+      if (!confirm('Delete this member?')) return;
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      localStorage.setItem('cis_members', JSON.stringify(members.filter(m => m.id !== id)));
+      addLog('Member deleted', 'ID: ' + id);
+      loadRoster();
+      loadFee();
+      loadGrades();
+    };
+
+    // ===== FEE =====
+    function loadFee() {
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      const fees = JSON.parse(localStorage.getItem('cis_fees') || '[]');
+      const dueDate = localStorage.getItem('cis_fee_due_date') || '';
+      $id('feeDueDate').value = dueDate;
+      const now = new Date();
+      const canWrite = FEE_WRITE_ROLES.includes(currentUser.role);
+      $id('feeTableBody').innerHTML = members.map(m => {
+        const fee = fees.find(f => f.memberId === m.id);
+        let status = fee ? fee.status : 'unpaid';
+        let paidDate = fee ? fee.paidDate : '';
+        if (status === 'unpaid' && dueDate && new Date(dueDate) < now) status = 'overdue';
+        const statusClass = status === 'paid' ? 'status-paid' : status === 'overdue' ? 'status-overdue' : 'status-unpaid';
+        const statusText = status === 'paid' ? { cn: '已缴', en: 'Paid' } : status === 'overdue' ? { cn: '严重拖欠', en: 'Overdue' } : { cn: '未缴', en: 'Unpaid' };
+        let actionBtns = '';
+        if (canWrite && status !== 'paid') actionBtns = `<button class="btn btn-success" style="padding:4px 10px;font-size:0.8rem;" onclick="markFeePaid('${m.id}')"><span class="cn-only">标为已缴</span><span class="en-only">Mark Paid</span></button>`;
+        return `<tr><td>${m.name}</td><td>${m.id}</td><td class="${statusClass}"><span class="cn-only">${statusText.cn}</span><span class="en-only">${statusText.en}</span></td><td>${paidDate}</td><td>${actionBtns}</td></tr>`;
+      }).join('');
+    }
+
+    window.markFeePaid = function(memberId) {
+      const fees = JSON.parse(localStorage.getItem('cis_fees') || '[]');
+      const existing = fees.find(f => f.memberId === memberId);
+      if (existing) { existing.status = 'paid'; existing.paidDate = new Date().toISOString().split('T')[0]; } else { fees.push({ memberId, status: 'paid', paidDate: new Date().toISOString().split('T')[0] }); }
+      localStorage.setItem('cis_fees', JSON.stringify(fees));
+      addLog('Fee paid', 'Member: ' + memberId);
+      loadFee();
+    };
+
+    function saveFeeDueDate() { localStorage.setItem('cis_fee_due_date', $id('feeDueDate').value); loadFee(); }
+    window.resetFeeSemester = function() { if (!confirm('Reset all fee statuses to unpaid?')) return; localStorage.setItem('cis_fees', JSON.stringify([])); addLog('Fee semester reset', 'All fees reset'); loadFee(); }
+
+    // ===== LOG =====
+    function loadLog() {
+      const logs = JSON.parse(localStorage.getItem('cis_logs') || '[]');
+      $id('logTableBody').innerHTML = logs.slice(0, 100).map(log => `<div class="log-entry"><strong>${log.who}</strong> <span class="cn-only">执行了</span><span class="en-only">performed</span>: ${log.action}<br><span class="cn-only">详情：</span><span class="en-only">Details:</span> ${log.details}<br><span style="color:#5a6963;font-size:0.85rem;">${new Date(log.timestamp).toLocaleString()}</span></div>`).join('');
+    }
+
+    // ===== GRADES =====
+    function loadGrades() {
+      const members = JSON.parse(localStorage.getItem('cis_members') || '[]');
+      const grades = JSON.parse(localStorage.getItem('cis_grades') || '{}');
+      const gradeDeadline = localStorage.getItem('cis_grade_deadline') || '';
+      const now = new Date();
+      const isLocked = gradeDeadline && new Date(gradeDeadline) < now;
+      $id('gradeDeadline').value = gradeDeadline;
+      const canWrite = GRADE_WRITE_ROLES.includes(currentUser.role);
+      safeDisplay('gradeLockControls', canWrite ? 'block' : 'none');
+      $id('gradeLockBtn').disabled = isLocked;
+      $id('gradeUnlockBtn').disabled = !isLocked;
+
+      let failCount = 0, passCount = 0, goodCount = 0;
+      $id('gradeTableBody').innerHTML = members.map(m => {
+        const memberGrades = grades[m.id] || [null, null, null, null, null, null];
+        let total = memberGrades.reduce((sum, g) => sum + (g || 0), 0);
+        if (total < 20) failCount++; else if (total >= 40) goodCount++; else passCount++;
+        const statusClass = total < 20 ? 'status-overdue' : total >= 40 ? 'status-paid' : 'status-unpaid';
+        const statusText = total < 20 ? { cn: '不及格', en: 'Fail' } : total >= 40 ? { cn: '良好', en: 'Good' } : { cn: '及格', en: 'Pass' };
+        const inputs = memberGrades.map((g, i) => {
+          const disabled = isLocked || !canWrite;
+          return `<td><input type="number" min="0" max="${GRADE_ITEMS[i].max}" step="1" value="${g == null ? '' : g}" ${disabled ? 'disabled' : ''} onchange="updateGrade('${m.id}', ${i}, this.value)"></td>`;
+        }).join('');
+        return `<tr class="${isLocked ? 'grade-locked' : ''}"><td>${m.name}</td><td>${m.id}</td>${inputs}<td style="font-weight:bold;color:${total < 20 ? '#b3382c' : total >= 40 ? '#27ae60' : '#000'}">${total}</td><td class="${statusClass}"><span class="cn-only">${statusText.cn}</span><span class="en-only">${statusText.en}</span></td></tr>`;
+      }).join('');
+      safeText('gradeStatusMsg', `<span class="cn-only">不及格：</span><span class="en-only">Failing:</span> ${failCount} | <span class="cn-only">及格率：</span><span class="en-only">Pass rate:</span> ${((passCount + goodCount) / members.length * 100).toFixed(1)}% | <span class="cn-only">良好：</span><span class="en-only">Good:</span> ${goodCount}`);
+    }
+
+    window.updateGrade = function(memberId, itemIndex, value) {
+      const grades = JSON.parse(localStorage.getItem('cis_grades') || '{}');
+      if (!grades[memberId]) grades[memberId] = [null, null, null, null, null, null];
+      grades[memberId][itemIndex] = value === '' ? null : parseInt(value);
+      localStorage.setItem('cis_grades', JSON.stringify(grades));
+      addLog('Grade updated', 'Member: ' + memberId + ', Item: ' + GRADE_ITEMS[itemIndex].name);
+      loadGrades();
+    };
+
+    function saveGradeDeadline() { localStorage.setItem('cis_grade_deadline', $id('gradeDeadline').value); loadGrades(); }
+    window.lockAllGrades = function() { if (!confirm('Lock all grades?')) return; const now = new Date(); now.setDate(now.getDate() + 1); localStorage.setItem('cis_grade_deadline', now.toISOString().split('T')[0]); addLog('Grades locked', 'All grade entries locked'); loadGrades(); };
+    window.unlockAllGrades = function() { localStorage.removeItem('cis_grade_deadline'); addLog('Grades unlocked', 'All grade entries unlocked'); loadGrades(); };
+
+    // Grade Modal
+    window.openGradeModal = function(memberId, itemIndex, itemName, currentValue) {
+      $id('editMemberId').value = memberId;
+      $id('editItemIndex').value = itemIndex;
+      $id('editItemLabel').textContent = itemName;
+      $id('editScoreValue').value = currentValue == null ? '' : currentValue;
+      $id('gradeEntryModal').style.display = 'flex';
+    };
+    window.closeGradeModal = function() { $id('gradeEntryModal').style.display = 'none'; };
+    window.saveGradeEntry = function() {
+      const value = $id('editScoreValue').value;
+      const memberId = $id('editMemberId').value;
+      const itemIndex = parseInt($id('editItemIndex').value);
+      if (memberId && itemIndex !== null) updateGrade(memberId, itemIndex, value);
+      closeGradeModal();
+    };
+    window.onclick = function(event) {
+      const modal = $id('gradeEntryModal');
+      if (event.target === modal) closeGradeModal();
+    };
+
+    // ===== LOAD PAGE =====
+    const savedLang = localStorage.getItem('cis_lang');
+    if (savedLang) { currentLang = savedLang; document.body.className = 'lang-' + savedLang; }
+
+    const userStr = localStorage.getItem('cis_user');
+    if (!userStr) {
+      window.location.href = 'login.html';
+    } else {
+      currentUser = JSON.parse(userStr);
+      if (!appInitialized) {
+        appInitialized = true;
+        initApp();
+      }
+    }
+    updateLanguageDisplay();
+    closeGradeModal();
+  </script>
+</body>
+</html>
