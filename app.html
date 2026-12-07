@@ -293,11 +293,109 @@
       return 'member';
     }
 
+    // ===== 示例数据初始化（确保每个功能页都有可操作内容）=====
+    function initDemoData() {
+      var members = lsGet('cis_members', null);
+      if (members !== null) return; // 已有数据则不覆盖
+
+      // 示例会员（对应 login.html 演示账号前缀 mb + 学号）
+      var demoMembers = [
+        { id: 'mb224601', name: 'Alex Rivera', sid: '224601', className: '2A', group: '文教组 A', position: '会员' },
+        { id: 'mb224602', name: 'Sam Chen', sid: '224602', className: '1B', group: '文教组 B', position: '会员' },
+        { id: 'mb224603', name: 'Jamie Lee', sid: '224603', className: '3A', group: '文教组 A', position: '组长' },
+        { id: 'mb224604', name: 'Chris Wong', sid: '224604', className: '2B', group: '文教组 C', position: '文教助理' },
+        { id: 'mb224605', name: 'Taylor Lin', sid: '224605', className: '3B', group: '文教组 D', position: '会员' }
+      ];
+      lsSet('cis_members', demoMembers);
+
+      // 示例公告
+      var demoAnnouncements = [
+        { id: Date.now() - 100000, title: { cn: '欢迎使用联课管理系统', en: 'Welcome to CIS Management System' }, body: { cn: '本系统用于会员管理、点名、成绩、会费与财政记录。', en: 'This system is used for member management, attendance, scores, fees and finance.' }, date: new Date().toLocaleDateString('zh-CN'), author: '系统' },
+        { id: Date.now() - 200000, title: { cn: '下周社团会议通知', en: 'Club Meeting Notice Next Week' }, body: { cn: '请全体会员于下周三下午4点准时到达创客教室参加例会。', en: 'All members please arrive at the Maker Classroom next Wednesday 4:00 PM for the regular meeting.' }, date: new Date().toLocaleDateString('zh-CN'), author: '会长' }
+      ];
+      lsSet('cis_announcements', demoAnnouncements);
+
+      // 示例作业
+      var demoHomework = [
+        { id: Date.now() - 300000, title: '发明计划书初稿', deadline: '2026-12-20', publishedBy: '文教理事' },
+        { id: Date.now() - 400000, title: '组内作业：模型草图', deadline: '2026-12-25', publishedBy: '文教理事' }
+      ];
+      lsSet('cis_homework', demoHomework);
+
+      // 示例作业提交（一条已提交，供批改）
+      var demoSubmissions = [
+        { id: Date.now() - 500000, homeworkId: demoHomework[0].id, studentId: 'mb224601', studentName: 'Alex Rivera', txt: '已完成计划书初稿，见附件。', submittedAt: new Date().toISOString(), graded: false },
+        { id: Date.now() - 600000, homeworkId: demoHomework[1].id, studentId: 'mb224602', studentName: 'Sam Chen', txt: '草图已拍照上传。', submittedAt: new Date().toISOString(), graded: false }
+      ];
+      lsSet('cis_homework_submissions', demoSubmissions);
+
+      // 示例成绩（每人6个项目）
+      var demoGrades = {};
+      demoMembers.forEach(function(m) {
+        demoGrades[m.id] = [15, 12, 10, 8, 7, 5]; // 总分57，良好
+      });
+      demoGrades['mb224601'] = [18, 15, 12, 10, 8, 7]; // 总分70，良好
+      demoGrades['mb224602'] = [10, 8, 5, 5, 3, 2];   // 总分33，及格
+      demoGrades['mb224603'] = [20, 18, 15, 12, 10, 8]; // 总分83，良好
+      lsSet('cis_grades', demoGrades);
+
+      // 示例点名记录
+      var today = new Date().toLocaleDateString('zh-CN');
+      var yesterday = new Date(Date.now() - 86400000).toLocaleDateString('zh-CN');
+      var demoAttendance = [
+        { date: today, meeting: '社团例会', records: [
+          { memberId: 'mb224601', status: 'present' },
+          { memberId: 'mb224602', status: 'absent' },
+          { memberId: 'mb224603', status: 'present' }
+        ]},
+        { date: yesterday, meeting: '技能分享会', records: [
+          { memberId: 'mb224601', status: 'present' },
+          { memberId: 'mb224602', status: 'present' },
+          { memberId: 'mb224603', status: 'late' },
+          { memberId: 'mb224604', status: 'absent' }
+        ]}
+      ];
+      lsSet('cis_attendance', demoAttendance);
+
+      // 示例会费
+      var demoFees = [
+        { memberId: 'mb224601', status: 'paid', ts: new Date().toISOString() },
+        { memberId: 'mb224602', status: 'unpaid', ts: new Date(Date.now() - 20 * 86400000).toISOString() }, // 20天未缴，严重拖欠
+        { memberId: 'mb224603', status: 'paid', ts: new Date().toISOString() }
+      ];
+      lsSet('cis_fees', demoFees);
+
+      // 示例财政收支
+      var demoFinance = [
+        { id: Date.now() - 700000, date: '2026-11-01', type: 'in', desc: '会费收入', amount: 300.00 },
+        { id: Date.now() - 800000, date: '2026-11-05', type: 'out', desc: '活动材料费', amount: 80.00 },
+        { id: Date.now() - 900000, date: '2026-11-10', type: 'in', desc: '会费收入', amount: 150.00 },
+        { id: Date.now() - 1000000, date: '2026-11-15', type: 'out', desc: '文具采购', amount: 60.00 }
+      ];
+      lsSet('cis_finance', demoFinance);
+
+      // 示例设备
+      var demoDevices = [
+        { id: 'dev1', device: 'iPhone 15', browser: 'Safari / iOS', time: new Date().toLocaleString('zh-CN') },
+        { id: 'dev2', device: 'MacBook Pro', browser: 'Chrome / macOS', time: new Date(Date.now() - 3600000).toLocaleString('zh-CN') }
+      ];
+      lsSet('cis_devices', demoDevices);
+
+      // 示例日志
+      var demoLogs = [
+        { id: Date.now() - 1100000, action: '系统初始化', details: '示例数据已加载', who: '系统 (system)', whoRole: 'server', timestamp: new Date().toISOString() }
+      ];
+      lsSet('cis_logs', demoLogs);
+    }
+
     function initApp() {
       try {
         safeText('userName', currentUser.name);
         safeText('userRole', currentLang === 'zh' ? ROLE_LABELS[currentUser.role].cn : ROLE_LABELS[currentUser.role].en);
         safeClass('userRole', 'user-badge ' + ROLE_BADGE_CLASSES[currentUser.role]);
+
+        // 初始化示例数据（仅首次）
+        initDemoData();
 
         var allowed = ROLE_ACCESS[currentUser.role] || [];
 
@@ -985,7 +1083,26 @@
 
     // ===== 其他 =====
     function loadOther() {
-      $id('otherContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">其他设置页面</span><span class="en-only">Other Settings Page</span><br><span class="cn-only">服务器管理员专用：系统设置与维护</span><span class="en-only">Server Manager: System Settings & Maintenance</span></div>';
+      var isServer = currentUser.role === 'server';
+      var resetBtn = isServer ?
+        '<button class="btn btn-primary" style="margin-top:12px;padding:10px 20px;" onclick="resetDemoData()"><span class="cn-only">重置为示例数据</span><span class="en-only">Reset to Demo Data</span></button>' : '';
+      $id('otherContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">其他设置页面</span><span class="en-only">Other Settings Page</span><br><span class="cn-only">服务器管理员专用：系统设置与维护</span><span class="en-only">Server Manager: System Settings & Maintenance</span></div>' + resetBtn;
+    }
+
+    function resetDemoData() {
+      if (!confirm(currentLang === 'zh' ? '确定要重置所有示例数据吗？现有数据将被清除。' : 'Reset all demo data? Existing data will be cleared.')) return;
+      localStorage.removeItem('cis_members');
+      localStorage.removeItem('cis_announcements');
+      localStorage.removeItem('cis_homework');
+      localStorage.removeItem('cis_homework_submissions');
+      localStorage.removeItem('cis_grades');
+      localStorage.removeItem('cis_attendance');
+      localStorage.removeItem('cis_fees');
+      localStorage.removeItem('cis_finance');
+      localStorage.removeItem('cis_files');
+      localStorage.removeItem('cis_devices');
+      localStorage.removeItem('cis_logs');
+      location.reload();
     }
 
     var pageLoaders = {
