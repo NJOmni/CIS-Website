@@ -26,6 +26,10 @@
           <span class="cn-only">English</span>
           <span class="en-only">中文</span>
         </button>
+        <button class="lang-toggle" onclick="toggleTheme()">
+          <span class="cn-only">暗黑模式</span>
+          <span class="en-only">Dark Mode</span>
+        </button>
         <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="logout()">
           <span class="cn-only">登出</span><span class="en-only">Sign Out</span>
         </button>
@@ -389,6 +393,24 @@
       buildDashboard(allowed);
     }
 
+    function toggleTheme() {
+      var isDark = document.body.classList.contains('lang-dark');
+      if (isDark) {
+        document.body.classList.remove('lang-dark');
+        localStorage.setItem('cis_theme', 'light');
+      } else {
+        document.body.classList.add('lang-dark');
+        localStorage.setItem('cis_theme', 'dark');
+      }
+    }
+
+    function initTheme() {
+      var savedTheme = localStorage.getItem('cis_theme');
+      if (savedTheme === 'dark') {
+        document.body.classList.add('lang-dark');
+      }
+    }
+
     function updateLanguageDisplay() {
       document.body.className = 'lang-' + currentLang;
       document.querySelectorAll('.cn-only').forEach(function(el) { el.style.display = currentLang === 'zh' ? 'inline' : 'none'; });
@@ -467,11 +489,16 @@
     }
 
     function deleteAnnouncement(id) {
-      if (!confirm('确定撤回此公告？')) return;
+      var reason = currentLang === 'zh' ? prompt('请输入撤回原因：') : prompt('Enter withdrawal reason:');
+      if (reason === null || reason.trim() === '') {
+        alert(currentLang === 'zh' ? '必须填写撤回原因才能删除公告。' : 'A withdrawal reason is required to delete the announcement.');
+        return;
+      }
       var announcements = lsGet('cis_announcements', []);
+      var target = announcements.find(function(a) { return a.id === id; });
       announcements = announcements.filter(function(a) { return a.id !== id; });
       lsSet('cis_announcements', announcements);
-      addLog('撤回公告', 'ID:' + id);
+      addLog('撤回公告', 'ID:' + id + ' | 原因: ' + reason + ' | 原内容: ' + (target ? (target.title.cn||'') : ''));
       loadAnnouncements();
     }
 
@@ -688,6 +715,14 @@
     }
 
     // ===== 成绩 =====
+    function scoreBadge(total) {
+      var cls = '', txt = '';
+      if (total < 20) { cls = 'score-fail'; txt = '<span class="cn-only">不及格</span><span class="en-only">Fail</span>'; }
+      else if (total < 40) { cls = 'score-pass'; txt = '<span class="cn-only">及格</span><span class="en-only">Pass</span>'; }
+      else { cls = 'score-good'; txt = '<span class="cn-only">良好</span><span class="en-only">Good</span>'; }
+      return '<span class="score-badge ' + cls + '">' + total + '/60 ' + txt + '</span>';
+    }
+
     function loadScore() {
       var members = lsGet('cis_members', []);
       var grades = lsGet('cis_grades', {});
@@ -707,7 +742,7 @@
         } else {
           inputs = g.join(' / ');
         }
-        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + inputs + '</td><td><strong>' + total + '/60</strong></td>' + (canEdit ? '<td></td>' : '') + '</tr>';
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + inputs + '</td><td>' + scoreBadge(total) + '</td>' + (canEdit ? '<td></td>' : '') + '</tr>';
       });
       html += '</tbody></table>';
       $id('scoreContent').innerHTML = html;
@@ -763,6 +798,16 @@
     }
 
     // ===== 会费 =====
+    function feeStatusLabel(status, ts) {
+      var now = new Date();
+      if (status === 'paid') return '<span class="cn-only">已缴</span><span class="en-only">Paid</span>';
+      if (status === 'unpaid' && ts) {
+        var days = Math.floor((now - new Date(ts)) / (1000 * 60 * 60 * 24));
+        if (days > 14) return '<span style="color:#c0392b;font-weight:bold;"><span class="cn-only">严重拖欠</span><span class="en-only">Seriously Overdue</span></span>';
+      }
+      return '<span class="cn-only">未缴</span><span class="en-only">Unpaid</span>';
+    }
+
     function loadFee() {
       var members = lsGet('cis_members', []);
       var fees = lsGet('cis_fees', []);
@@ -772,11 +817,11 @@
         '<table><thead><tr><th>姓名</th><th>学号</th><th>状态</th>' + (canManage ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
       members.forEach(function(m) {
         var fee = fees.find(function(f) { return f.memberId === m.id; });
-        var status = fee ? fee.status : '未缴';
+        var statusLabel = fee ? feeStatusLabel(fee.status, fee.ts) : '<span class="cn-only">未缴</span><span class="en-only">Unpaid</span>';
         var btn = canManage ?
           '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;margin-right:4px;" onclick="markFee(\'' + m.id + '\', \'paid\')"><span class="cn-only">已缴</span><span class="en-only">Paid</span></button>' +
           '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="markFee(\'' + m.id + '\', \'unpaid\')"><span class="cn-only">未缴</span><span class="en-only">Unpaid</span></button>' : '';
-        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + status + '</td>' + (canManage ? '<td>' + btn + '</td>' : '') + '</tr>';
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + statusLabel + '</td>' + (canManage ? '<td>' + btn + '</td>' : '') + '</tr>';
       });
       html += '</tbody></table>';
       $id('feeContent').innerHTML = html;
@@ -785,7 +830,13 @@
     function markFee(memberId, status) {
       var fees = lsGet('cis_fees', []);
       var existing = fees.find(function(f) { return f.memberId === memberId; });
-      if (existing) existing.status = status; else fees.push({ memberId: memberId, status: status });
+      var now = new Date().toISOString();
+      if (existing) {
+        existing.status = status;
+        if (status === 'unpaid') existing.ts = now;
+      } else {
+        fees.push({ memberId: memberId, status: status, ts: now });
+      }
       lsSet('cis_fees', fees);
       addLog('会费', memberId + ':' + status);
       loadFee();
@@ -976,6 +1027,7 @@
       currentUser = JSON.parse(userStr);
       if (!appInitialized) {
         appInitialized = true;
+        initTheme();
         initApp();
       }
     }

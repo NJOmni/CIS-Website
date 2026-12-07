@@ -18,6 +18,64 @@
   --mut: #5a6963;
   --line: #d6dcd4;
   --border-radius: 10px;
+  --score-fail: #c0392b;
+  --score-pass: #000000;
+  --score-good: #27ae60;
+  --score-fail-bg: #fadbd8;
+  --score-pass-bg: #f2f2f2;
+  --score-good-bg: #d5f5e3;
+}
+
+/* Dark mode */
+body.lang-dark,
+[data-theme="dark"] {
+  --primary: #34495e;
+  --accent: #f39c12;
+  --bg: #1a1a2e;
+  --card: #252542;
+  --ink: #e7ece8;
+  --mut: #9aa8a1;
+  --line: #2b3733;
+  --score-fail-bg: #2c1a1a;
+  --score-pass-bg: #1a1a1a;
+  --score-good-bg: #1a2c1a;
+}
+
+body.lang-dark .topbar,
+body.lang-dark .login-card,
+body.lang-dark .content-card,
+body.lang-dark .dash-card,
+body.lang-dark table {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+body.lang-dark .btn-outline {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+body.lang-dark .btn-outline:hover {
+  background: #3a3a5a;
+}
+
+body.lang-dark th {
+  background: #3a3a5a;
+  color: var(--mut);
+}
+
+body.lang-dark tr:hover {
+  background: #3a3a5a;
+}
+
+body.lang-dark .error-msg {
+  background: #4a1a1a;
+  color: #f2a39a;
+}
+
+body.lang-dark .hint {
+  color: var(--mut);
 }
 
 /* Watermark logo behind main screen */
@@ -348,6 +406,19 @@ tr:hover {
 .role-leader { background: #d6e8f4; color: #1f618d; }
 .role-consultant { background: #e8daef; color: #6c3483; }
 .role-server { background: #f5b7b1; color: #922b21; }
+
+/* Score badges */
+.score-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+}
+.score-badge.score-fail { background: var(--score-fail); }
+.score-badge.score-pass { background: var(--score-pass); color: #000; }
+.score-badge.score-good { background: var(--score-good); }
 
 /* ===== Language-only content ===== */
 .cn-only, .en-only {
