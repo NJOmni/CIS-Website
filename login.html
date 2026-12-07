@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | Creative Invention Society</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-header">
+        <img src="logo.png" alt="CIS Logo" class="login-logo" onerror="this.style.display='none'">
+        <h1 style="font-size:1.4rem;">
+          <span class="cn-only" style="display:block;">创造与发明学会</span>
+          <span class="en-only" style="display:block;">Creative Invention Society</span>
+        </h1>
+        <p>
+          <span class="cn-only">会员登入</span>
+          <span class="en-only">Member Login</span>
+        </p>
+      </div>
+
+      <div id="lockout-box" class="error-msg" style="display:none;">
+        <span class="cn-only">账号已锁定，请 15 分钟后再试。</span>
+        <span class="en-only">Account locked. Please try again in 15 minutes.</span>
+      </div>
+
+      <div id="error-box" class="error-msg" style="display:none;">
+        <span class="cn-only">账号或密码不正确，请重试。</span>
+        <span class="en-only">Wrong account or password. Please try again.</span>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>
+            <span class="cn-only">账号 ID</span>
+            <span class="en-only">Account ID</span>
+          </label>
+          <input type="text" id="accountId" placeholder="例：mb+学号" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label>
+            <span class="cn-only">密码</span>
+            <span class="en-only">Password</span>
+          </label>
+          <input type="password" id="password" placeholder="请输入密码" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span class="cn-only">登入</span>
+          <span class="en-only">Sign In</span>
+        </button>
+
+        <div id="forgotBox" style="display:none; margin-top:16px; padding:12px; background:#e1f0e8; border-left:4px solid #2d7753; border-radius:0 8px 8px 0; text-align:center;">
+          <p style="margin:0 0 8px 0; font-size:0.9rem; color:#2d7753;">
+            <span class="cn-only">忘记密码？</span>
+            <span class="en-only">Forgot password?</span>
+          </p>
+          <button type="button" class="btn btn-outline" style="width:auto; padding:8px 20px; font-size:0.85rem;" onclick="resetPassword()">
+            <span class="cn-only">联系会长重置密码</span>
+            <span class="en-only">Contact President to Reset</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="hint">
+        <span class="cn-only">所有演示账号密码：demo1234</span><br>
+        <span class="en-only">All demo accounts password: demo1234</span>
+      </div>
+
+      <div id="demo-list" style="display:none; margin-top:16px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:0.85rem;">
+        <div style="margin-bottom:8px;"><strong>Members (mb prefix):</strong> mb224601, mb224602</div>
+        <div style="margin-bottom:8px;"><strong>Consultant (name initials):</strong> csgta (Gee Tee Aig)</div>
+        <div style="margin-bottom:8px;"><strong>Server Manager:</strong> server</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Demo accounts database (client-side only, for prototype)
+    const DEMO_ACCOUNTS = {
+      'mb224601': { pw: 'demo1234', role: 'member', name: 'Alex Rivera', cls: '2A' },
+      'mb224602': { pw: 'demo1234', role: 'member', name: 'Sam Chen', cls: '1B' },
+      'mb224603': { pw: 'demo1234', role: 'member', name: 'Jamie Lee', cls: '3A' },
+      'csgta': { pw: 'demo1234', role: 'consultant', name: 'Gee Tee Aig', cls: 'N/A', pos: 'Consultant' },
+      'server': { pw: 'demo1234', role: 'server', name: 'System Admin', cls: 'N/A', pos: 'Server Manager' }
+    };
+
+    let currentLang = 'zh';
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.body.className = 'lang-' + lang;
+      localStorage.setItem('cis_lang', lang);
+    }
+
+    const savedLang = localStorage.getItem('cis_lang');
+    if (savedLang) {
+      setLang(savedLang);
+    }
+
+    // Lockout system
+    function getLockoutData() {
+      const raw = localStorage.getItem('cis_lockout');
+      return raw ? JSON.parse(raw) : { attempts: 0, lockUntil: 0 };
+    }
+
+    function saveLockoutData(data) {
+      localStorage.setItem('cis_lockout', JSON.stringify(data));
+    }
+
+    function checkLockout() {
+      const data = getLockoutData();
+      const now = Date.now();
+      if (data.lockUntil && now < data.lockUntil) {
+        document.getElementById('lockout-box').style.display = 'block';
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('submitBtn').disabled = true;
+        return true;
+      }
+      if (data.lockUntil && now >= data.lockUntil) {
+        saveLockoutData({ attempts: 0, lockUntil: 0 });
+      }
+      return false;
+    }
+
+    function recordFailedAttempt() {
+      const data = getLockoutData();
+      data.attempts += 1;
+      if (data.attempts >= 5) {
+        data.lockUntil = Date.now() + 15 * 60 * 1000;
+        saveLockoutData(data);
+        return { locked: true, showForgot: false };
+      } else if (data.attempts >= 3) {
+        saveLockoutData(data);
+        return { locked: false, showForgot: true };
+      }
+      saveLockoutData(data);
+      return { locked: false, showForgot: false };
+    }
+
+    function resetPassword() {
+      alert('Please contact the club President to reset your password.');
+    }
+
+    function showDemoAccounts() {
+      const list = document.getElementById('demo-list');
+      list.style.display = list.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Check lockout on page load
+    if (!checkLockout()) {
+      document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const id = document.getElementById('accountId').value.trim().toLowerCase();
+        const pw = document.getElementById('password').value;
+        const errorBox = document.getElementById('error-box');
+        const forgotBox = document.getElementById('forgotBox');
+
+        const acc = DEMO_ACCOUNTS[id];
+        if (!acc || acc.pw !== pw) {
+          const result = recordFailedAttempt();
+          errorBox.style.display = 'block';
+          forgotBox.style.display = result.showForgot ? 'block' : 'none';
+          if (result.locked) {
+            document.getElementById('lockout-box').style.display = 'block';
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+          }
+          return;
+        }
+
+        // Successful login - reset attempts
+        saveLockoutData({ attempts: 0, lockUntil: 0 });
+
+        localStorage.setItem('cis_user', JSON.stringify({
+          id: id,
+          name: acc.name,
+          role: acc.role,
+          pos: acc.pos || '',
+          cls: acc.cls || ''
+        }));
+
+        window.location.href = 'app.html';
+      });
+    }
+  </script>
+</body>
+</html>

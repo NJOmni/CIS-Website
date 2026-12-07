@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="logo.png" alt="CIS Logo" class="app-logo" onerror="this.style.display='none'">
+        <div class="app-title" style="font-size:1.1rem; line-height:1.2;">
+          <span class="cn-only" style="display:block;">创造与发明学会</span>
+          <span class="en-only" style="display:block;">Creative Invention Society</span>
+        </div>
+      </div>
+      <div class="user-info">
+        <span id="userName"></span>
+        <span id="userRole" class="user-badge"></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="lang-toggle" onclick="toggleLang()">
+          <span class="cn-only">English</span>
+          <span class="en-only">中文</span>
+        </button>
+        <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="logout()">
+          <span class="cn-only">登出</span><span class="en-only">Sign Out</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">首页</span>
+        <span class="en-only">Home</span>
+      </div>
+
+      <section id="homeSection" class="content-card">
+        <div class="dashboard-grid" id="dashboardGrid"></div>
+      </section>
+
+      <!-- 公告 -->
+      <section id="announceSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">公告</span><span class="en-only">Announcements</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="announcementsList"></div>
+      </section>
+
+      <!-- 我的记录 -->
+      <section id="myRecordSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">我的记录</span><span class="en-only">My Record</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="myRecordContent"></div>
+      </section>
+
+      <!-- 作业 -->
+      <section id="homeworkSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">作业</span><span class="en-only">Homework</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="homeworkContent"></div>
+      </section>
+
+      <!-- 会员/各组名单 -->
+      <section id="rosterSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">会员/各组名单</span><span class="en-only">Member Roster</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="rosterContent"></div>
+      </section>
+
+      <!-- 点名 -->
+      <section id="markAttendanceSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">点名</span><span class="en-only">Mark Attendance</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="markAttendanceContent"></div>
+      </section>
+
+      <!-- 作业批改 -->
+      <section id="gradeHomeworkSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">作业批改</span><span class="en-only">Grade Homework</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="gradeHomeworkContent"></div>
+      </section>
+
+      <!-- 成绩 -->
+      <section id="scoreSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">成绩</span><span class="en-only">Scores</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="scoreContent"></div>
+      </section>
+
+      <!-- 缺席总结 -->
+      <section id="absenceSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">缺席总结</span><span class="en-only">Absence Summary</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="absenceContent"></div>
+      </section>
+
+      <!-- 会费 -->
+      <section id="feeSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">会费</span><span class="en-only">Fee Management</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="feeContent"></div>
+      </section>
+
+      <!-- 财政报告 -->
+      <section id="financeReportSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">财政报告</span><span class="en-only">Finance Report</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="financeReportContent"></div>
+      </section>
+
+      <!-- 文件 -->
+      <section id="fileSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">文件</span><span class="en-only">Files</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="fileContent"></div>
+      </section>
+
+      <!-- 看板 -->
+      <section id="dashboardSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">看板</span><span class="en-only">Dashboard</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="dashboardContent"></div>
+      </section>
+
+      <!-- 操作日志 -->
+      <section id="logSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">操作日志</span><span class="en-only">Operation Log</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="logContent"></div>
+      </section>
+
+      <!-- 文教组与账号 -->
+      <section id="eduGroupSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">文教组与账号</span><span class="en-only">Education Groups & Accounts</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="eduGroupContent"></div>
+      </section>
+
+      <!-- 我的设备 -->
+      <section id="devicesSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">我的设备</span><span class="en-only">My Devices</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="devicesContent"></div>
+      </section>
+
+      <!-- 其他 -->
+      <section id="otherSection" class="content-card" style="display:none;">
+        <div class="section-title">
+          <span><span class="cn-only">其他</span><span class="en-only">Others</span></span>
+          <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="showSection('homeSection')"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="otherContent"></div>
+      </section>
+
+      <footer>
+        <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // ===== 配置 =====
+    var ROLE_ACCESS = {
+      member: ['announce', 'myRecord', 'homework', 'roster'],
+      secretary: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'file', 'devices', 'other'],
+      generalAffairs: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'file', 'devices', 'other'],
+      treasurer: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'fee', 'financeReport', 'file', 'devices'],
+      auditor: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'fee', 'financeReport', 'file', 'devices'],
+      publicRelations: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'file', 'devices', 'other'],
+      discipline: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'file', 'devices', 'other'],
+      educationAll: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'file', 'dashboard', 'log', 'eduGroup', 'devices'],
+      president: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other'],
+      vicePresident: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other'],
+      memberVP: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other'],
+      pastPresident: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other'],
+      consultant: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other'],
+      server: ['announce', 'myRecord', 'homework', 'roster', 'attendance', 'gradeHomework', 'score', 'absence', 'fee', 'financeReport', 'file', 'dashboard', 'log', 'eduGroup', 'devices', 'other']
+    };
+
+    var ROLE_LABELS = {
+      member: { cn: '会员', en: 'Member' },
+      secretary: { cn: '行政理事-文书', en: 'Admin - Secretary' },
+      generalAffairs: { cn: '行政理事-总务', en: 'Admin - General Affairs' },
+      treasurer: { cn: '行政理事-财政', en: 'Admin - Treasurer' },
+      auditor: { cn: '行政理事-查账', en: 'Admin - Auditor' },
+      publicRelations: { cn: '行政理事-公关', en: 'Admin - Public Relations' },
+      discipline: { cn: '行政理事-纪律', en: 'Admin - Discipline' },
+      educationAll: { cn: '文教理事-所有理事', en: 'Education - All Officers' },
+      president: { cn: '领导层-会长', en: 'Leadership - President' },
+      vicePresident: { cn: '领导层-文教副会长', en: 'Leadership - VP Education' },
+      memberVP: { cn: '领导层-会员副会长', en: 'Leadership - VP Membership' },
+      pastPresident: { cn: '领导层-卸任会长', en: 'Leadership - Past President' },
+      consultant: { cn: '领导层-顾问', en: 'Leadership - Consultant' },
+      server: { cn: '最高管理权限-服务器管理员', en: 'Super Admin - Server Manager' }
+    };
+
+    var ROLE_BADGE_CLASSES = {
+      member: 'role-member',
+      secretary: 'role-secretary',
+      generalAffairs: 'role-generalAffairs',
+      treasurer: 'role-treasurer',
+      auditor: 'role-auditor',
+      publicRelations: 'role-publicRelations',
+      discipline: 'role-discipline',
+      educationAll: 'role-educationAll',
+      president: 'role-president',
+      vicePresident: 'role-vicePresident',
+      memberVP: 'role-memberVP',
+      pastPresident: 'role-pastPresident',
+      consultant: 'role-consultant',
+      server: 'role-server'
+    };
+
+    var currentUser = null;
+    var currentLang = 'zh';
+    var appInitialized = false;
+
+    function $id(id) { return document.getElementById(id); }
+    function safeText(id, text) { var el = $id(id); if (el) el.textContent = text; }
+    function safeDisplay(id, value) { var el = $id(id); if (el) el.style.display = value; }
+    function safeClass(id, className) { var el = $id(id); if (el) el.className = className; }
+
+    // ===== localStorage 封装 =====
+    function lsGet(key, def) {
+      try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(def !== undefined ? def : [])); } catch(e) { return def !== undefined ? def : []; }
+    }
+    function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} }
+
+    // ===== 操作日志 =====
+    function addLog(action, details) {
+      try {
+        var logs = lsGet('cis_logs', []);
+        logs.unshift({ id: Date.now(), action: action, details: details, who: currentUser ? currentUser.name + ' (' + currentUser.id + ')' : '系统', whoRole: currentUser ? currentUser.role : '', timestamp: new Date().toISOString() });
+        lsSet('cis_logs', logs);
+      } catch(e) {}
+    }
+
+    function getRoleById(id) {
+      var idLower = id.toLowerCase();
+      if (idLower === 'server') return 'server';
+      if (idLower === 'csgta') return 'consultant';
+      if (idLower.startsWith('mb')) return 'member';
+      if (idLower.startsWith('sc')) return 'secretary';
+      if (idLower.startsWith('ga')) return 'generalAffairs';
+      if (idLower.startsWith('tr')) return 'treasurer';
+      if (idLower.startsWith('au')) return 'auditor';
+      if (idLower.startsWith('pr')) return 'publicRelations';
+      if (idLower.startsWith('js')) return 'discipline';
+      if (idLower.startsWith('jy')) return 'educationAll';
+      if (idLower.startsWith('jyzh')) return 'president';
+      if (idLower.startsWith('jyfz')) return 'vicePresident';
+      if (idLower.startsWith('hyfz')) return 'memberVP';
+      if (idLower.startsWith('rzh')) return 'pastPresident';
+      if (idLower.startsWith('cs')) return 'consultant';
+      return 'member';
+    }
+
+    function initApp() {
+      try {
+        safeText('userName', currentUser.name);
+        safeText('userRole', currentLang === 'zh' ? ROLE_LABELS[currentUser.role].cn : ROLE_LABELS[currentUser.role].en);
+        safeClass('userRole', 'user-badge ' + ROLE_BADGE_CLASSES[currentUser.role]);
+
+        var allowed = ROLE_ACCESS[currentUser.role] || [];
+
+        document.querySelectorAll('section').forEach(function(s) { s.style.display = 'none'; });
+        $id('homeSection').style.display = 'block';
+
+        buildDashboard(allowed);
+
+        var financeDate = $id('financeDate'); if (financeDate) financeDate.valueAsDate = new Date();
+        var hwDeadline = $id('hwDeadline'); if (hwDeadline) hwDeadline.valueAsDate = new Date();
+      } catch(e) {
+        console.error('Init error:', e);
+        alert('页面加载出错 / Page load error');
+      }
+    }
+
+    function buildDashboard(allowed) {
+      var grid = $id('dashboardGrid');
+      grid.innerHTML = '';
+
+      var cardConfig = {
+        announce: { title: { cn: '公告', en: 'Announcements' }, icon: '📢', page: 'announceSection' },
+        myRecord: { title: { cn: '我的记录', en: 'My Record' }, icon: '📋', page: 'myRecordSection' },
+        homework: { title: { cn: '作业', en: 'Homework' }, icon: '📝', page: 'homeworkSection' },
+        roster: { title: { cn: '会员/各组名单', en: 'Member Roster' }, icon: '👥', page: 'rosterSection' },
+        attendance: { title: { cn: '点名', en: 'Mark Attendance' }, icon: '🖐️', page: 'markAttendanceSection' },
+        gradeHomework: { title: { cn: '作业批改', en: 'Grade Homework' }, icon: '✏️', page: 'gradeHomeworkSection' },
+        score: { title: { cn: '成绩', en: 'Scores' }, icon: '📈', page: 'scoreSection' },
+        absence: { title: { cn: '缺席总结', en: 'Absence Summary' }, icon: '📉', page: 'absenceSection' },
+        fee: { title: { cn: '会费', en: 'Fee Management' }, icon: '💰', page: 'feeSection' },
+        financeReport: { title: { cn: '财政报告', en: 'Finance Report' }, icon: '📊', page: 'financeReportSection' },
+        file: { title: { cn: '文件', en: 'Files' }, icon: '📁', page: 'fileSection' },
+        dashboard: { title: { cn: '看板', en: 'Dashboard' }, icon: '📊', page: 'dashboardSection' },
+        log: { title: { cn: '操作日志', en: 'Operation Log' }, icon: '📜', page: 'logSection' },
+        eduGroup: { title: { cn: '文教组与账号', en: 'Edu Groups & Accounts' }, icon: '👥', page: 'eduGroupSection' },
+        devices: { title: { cn: '我的设备', en: 'My Devices' }, icon: '📱', page: 'devicesSection' },
+        other: { title: { cn: '其他', en: 'Others' }, icon: '⚙️', page: 'otherSection' }
+      };
+
+      allowed.forEach(function(key) {
+        if (cardConfig[key]) {
+          var cfg = cardConfig[key];
+          var card = document.createElement('div');
+          card.className = 'dash-card';
+          card.style.cursor = 'pointer';
+          card.onclick = function() { showSection(cfg.page); };
+          card.innerHTML = '<div class="dash-icon">' + cfg.icon + '</div>' +
+                           '<div class="dash-title"><span class="cn-only">' + cfg.title.cn + '</span><span class="en-only">' + cfg.title.en + '</span></div>';
+          grid.appendChild(card);
+        }
+      });
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll('section').forEach(function(s) { s.style.display = 'none'; });
+      $id(sectionId).style.display = 'block';
+      var titles = {
+        homeSection: { cn: '首页', en: 'Home' },
+        announceSection: { cn: '公告', en: 'Announcements' },
+        myRecordSection: { cn: '我的记录', en: 'My Record' },
+        homeworkSection: { cn: '作业', en: 'Homework' },
+        rosterSection: { cn: '会员/各组名单', en: 'Member Roster' },
+        markAttendanceSection: { cn: '点名', en: 'Mark Attendance' },
+        gradeHomeworkSection: { cn: '作业批改', en: 'Grade Homework' },
+        scoreSection: { cn: '成绩', en: 'Scores' },
+        absenceSection: { cn: '缺席总结', en: 'Absence Summary' },
+        feeSection: { cn: '会费', en: 'Fee Management' },
+        financeReportSection: { cn: '财政报告', en: 'Finance Report' },
+        fileSection: { cn: '文件', en: 'Files' },
+        dashboardSection: { cn: '看板', en: 'Dashboard' },
+        logSection: { cn: '操作日志', en: 'Operation Log' },
+        eduGroupSection: { cn: '文教组与账号', en: 'Edu Groups & Accounts' },
+        devicesSection: { cn: '我的设备', en: 'My Devices' },
+        otherSection: { cn: '其他', en: 'Others' }
+      };
+      var t = titles[sectionId];
+      if (t) $id('pageTitle').innerHTML = '<span class="cn-only">' + t.cn + '</span><span class="en-only">' + t.en + '</span>';
+      window.scrollTo(0, 0);
+
+      // 自动加载对应页面数据
+      var loaderName = 'load' + sectionId.replace(/Section$/, '');
+      if (typeof window[loaderName] === 'function') {
+        window[loaderName]();
+      }
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      document.body.className = 'lang-' + currentLang;
+      localStorage.setItem('cis_lang', currentLang);
+      updateLanguageDisplay();
+      var allowed = ROLE_ACCESS[currentUser.role] || [];
+      buildDashboard(allowed);
+    }
+
+    function updateLanguageDisplay() {
+      document.body.className = 'lang-' + currentLang;
+      document.querySelectorAll('.cn-only').forEach(function(el) { el.style.display = currentLang === 'zh' ? 'inline' : 'none'; });
+      document.querySelectorAll('.en-only').forEach(function(el) { el.style.display = currentLang === 'en' ? 'inline' : 'none'; });
+    }
+
+    function logout() {
+      localStorage.removeItem('cis_user');
+      appInitialized = false;
+      window.location.href = 'login.html';
+    }
+
+    function printSection(sectionId) {
+      var content = $id(sectionId).innerHTML;
+      var pw = window.open('', '_blank');
+      pw.document.write('<html><head><title>Print</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{border:1px solid #000;padding:8px;text-align:left;font-size:13px}th{background:#f0f0f0}.no-print,.btn,nav,header{display:none}</style></head><body><h2>创造与发明学会</h2>' + content + '</body></html>');
+      pw.document.close();
+      pw.onload = function() { pw.print(); pw.close(); };
+    }
+
+    // ===== 公告 =====
+    function loadAnnouncements() {
+      var announcements = lsGet('cis_announcements', []);
+      var isLeader = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+      var canPost = ['secretary', 'generalAffairs', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+
+      var html = '';
+      if (canPost) {
+        html += '<div style="margin-bottom:20px;"><h4><span class="cn-only">发布公告</span><span class="en-only">Post Announcement</span></h4>' +
+          '<form onsubmit="publishAnnouncement(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input type="text" id="annTitleCn" placeholder="标题（中）" style="padding:8px;flex:1;min-width:120px;">' +
+          '<input type="text" id="annTitleEn" placeholder="Title (EN)" style="padding:8px;flex:1;min-width:120px;">' +
+          '<textarea id="annBodyCn" placeholder="内容（中）" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<textarea id="annBodyEn" placeholder="Content (EN)" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">发布</span><span class="en-only">Post</span></button>' +
+          '</form></div>';
+      }
+
+      html += '<div id="announcementsList">';
+      announcements.forEach(function(a) {
+        var delBtn = isLeader ? '<button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;margin-left:8px;" onclick="deleteAnnouncement(' + a.id + ')"><span class="cn-only">撤回</span><span class="en-only">Withdraw</span></button>' : '';
+        html += '<div style="background:#fff;border-left:4px solid #3498db;padding:16px;margin-bottom:16px;border-radius:0 8px 8px 0;box-shadow:0 2px 5px rgba(0,0,0,0.08);display:flex;justify-content:space-between;align-items:flex-start;">' +
+          '<div>' +
+          '<div style="font-size:0.85rem;color:#7f8c8d;margin-bottom:8px;">' + a.date + '</div>' +
+          '<h4 style="color:#2c3e50;margin-bottom:8px;"><span class="cn-only">' + (a.title.cn||'') + '</span><span class="en-only">' + (a.title.en||'') + '</span></h4>' +
+          '<p style="color:#555;margin:0;"><span class="cn-only">' + (a.body.cn||'') + '</span><span class="en-only">' + (a.body.en||'') + '</span></p>' +
+          '</div>' +
+          '<div style="margin-left:12px;">' + delBtn + '</div>' +
+          '</div>';
+      });
+      html += '</div>';
+      $id('announcementsList').innerHTML = html;
+    }
+
+    function publishAnnouncement() {
+      var titleCn = $id('annTitleCn').value;
+      var titleEn = $id('annTitleEn').value;
+      var bodyCn = $id('annBodyCn').value;
+      var bodyEn = $id('annBodyEn').value;
+      if (!titleCn || !bodyCn) return alert('请填写标题和内容');
+      var announcements = lsGet('cis_announcements', []);
+      announcements.unshift({
+        id: Date.now(),
+        title: { cn: titleCn, en: titleEn },
+        body: { cn: bodyCn, en: bodyEn },
+        date: new Date().toLocaleDateString('zh-CN'),
+        author: currentUser.name
+      });
+      lsSet('cis_announcements', announcements);
+      $id('annTitleCn').value = '';
+      $id('annTitleEn').value = '';
+      $id('annBodyCn').value = '';
+      $id('annBodyEn').value = '';
+      addLog('发布公告', titleCn);
+      loadAnnouncements();
+    }
+
+    function deleteAnnouncement(id) {
+      if (!confirm('确定撤回此公告？')) return;
+      var announcements = lsGet('cis_announcements', []);
+      announcements = announcements.filter(function(a) { return a.id !== id; });
+      lsSet('cis_announcements', announcements);
+      addLog('撤回公告', 'ID:' + id);
+      loadAnnouncements();
+    }
+
+    // ===== 我的记录 =====
+    function loadMyRecord() {
+      var members = lsGet('cis_members', []);
+      var fees = lsGet('cis_fees', []);
+      var grades = lsGet('cis_grades', {});
+      var attendance = lsGet('cis_attendance', []);
+      var m = members.find(function(x) { return x.id === currentUser.id; });
+      var fee = fees.find(function(f) { return f.memberId === currentUser.id; });
+      var g = grades[currentUser.id] || [0,0,0,0,0,0];
+      var total = g.reduce(function(a,b){return a+b;},0);
+      var myAtt = attendance.filter(function(a) {
+        return a.records && a.records.some(function(r) { return r.memberId === currentUser.id; });
+      });
+
+      var attHtml = myAtt.map(function(a) {
+        var rec = a.records.find(function(r) { return r.memberId === currentUser.id; });
+        return '<tr><td>' + a.date + '</td><td>' + (a.meeting||'') + '</td><td>' + (rec ? rec.status : '-') + '</td></tr>';
+      }).join('') || '<tr><td colspan="3">暂无点名记录</td></tr>';
+
+      $id('myRecordContent').innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">' +
+        '<div style="background:#fff;border:1px solid #d6dcd4;border-radius:8px;padding:16px;"><h4><span class="cn-only">姓名</span><span class="en-only">Name</span></h4><p>' + (m ? m.name : '-') + '</p></div>' +
+        '<div style="background:#fff;border:1px solid #d6dcd4;border-radius:8px;padding:16px;"><h4><span class="cn-only">学号</span><span class="en-only">Student ID</span></h4><p>' + (m ? m.sid : '-') + '</p></div>' +
+        '<div style="background:#fff;border:1px solid #d6dcd4;border-radius:8px;padding:16px;"><h4><span class="cn-only">组别</span><span class="en-only">Group</span></h4><p>' + (m ? m.group : '-') + '</p></div>' +
+        '<div style="background:#fff;border:1px solid #d6dcd4;border-radius:8px;padding:16px;"><h4><span class="cn-only">会费状态</span><span class="en-only">Fee Status</span></h4><p>' + (fee ? fee.status : '未缴') + '</p></div>' +
+        '<div style="background:#fff;border:1px solid #d6dcd4;border-radius:8px;padding:16px;"><h4><span class="cn-only">成绩总分</span><span class="en-only">Total Score</span></h4><p>' + total + '/60</p></div>' +
+        '</div>' +
+        '<h4 style="margin-top:20px;"><span class="cn-only">出勤记录</span><span class="en-only">Attendance Record</span></h4>' +
+        '<table><thead><tr><th>日期</th><th>会议</th><th>状态</th></tr></thead><tbody>' + attHtml + '</tbody></table>';
+    }
+
+    // ===== 作业 =====
+    function loadHomework() {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var userId = currentUser.id;
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+
+      if (isTeacher) {
+        var html = '<h3><span class="cn-only">发布作业</span><span class="en-only">Publish Homework</span></h3>' +
+          '<form onsubmit="publishHomework(); return false;" style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">' +
+          '<input type="text" id="newHwTitle" placeholder="作业标题" style="padding:8px;flex:1;min-width:160px;">' +
+          '<input type="date" id="newHwDeadline" style="padding:8px;">' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">发布</span><span class="en-only">Publish</span></button>' +
+          '</form>' +
+          '<h3><span class="cn-only">已发布作业</span><span class="en-only">Published Homework</span></h3>';
+        homework.forEach(function(hw) {
+          var subs = submissions.filter(function(s) { return s.homeworkId === hw.id; });
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            '<p>提交人数：' + subs.length + '</p>' +
+            '<button class="btn btn-outline" onclick="viewHomeworkSubmissions(' + hw.id + ')"><span class="cn-only">查看提交</span><span class="en-only">View Submissions</span></button>' +
+            '</div>';
+        });
+        html += homework.length === 0 ? '<p>暂无作业</p>' : '';
+        $id('homeworkContent').innerHTML = html;
+      } else {
+        var html = '<h3><span class="cn-only">我的作业</span><span class="en-only">My Homework</span></h3>';
+        homework.forEach(function(hw) {
+          var mySub = submissions.find(function(s) { return s.homeworkId === hw.id && s.studentId === userId; });
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            (mySub ? '<p><span class="cn-only">已提交：</span><span class="en-only">Submitted:</span> ' + mySub.txt + '</p>' :
+              '<form onsubmit="submitHomework(' + hw.id + '); return false;" style="display:flex;gap:10px;flex-wrap:wrap;">' +
+              '<input type="text" id="hwTxt_' + hw.id + '" placeholder="提交内容" style="padding:8px;flex:1;min-width:160px;">' +
+              '<button type="submit" class="btn btn-primary"><span class="cn-only">提交</span><span class="en-only">Submit</span></button>' +
+              '</form>') +
+            '</div>';
+        });
+        html += homework.length === 0 ? '<p>暂无作业</p>' : '';
+        $id('homeworkContent').innerHTML = html;
+      }
+    }
+
+    function publishHomework() {
+      var title = $id('newHwTitle').value;
+      var deadline = $id('newHwDeadline').value;
+      if (!title || !deadline) return alert('请填写标题和截止日期');
+      var homework = lsGet('cis_homework', []);
+      homework.push({ id: Date.now(), title: title, deadline: deadline, publishedBy: currentUser.name });
+      lsSet('cis_homework', homework);
+      addLog('发布作业', title);
+      loadHomework();
+    }
+
+    function submitHomework(hwId) {
+      var txt = $id('hwTxt_' + hwId).value;
+      if (!txt) return alert('请填写提交内容');
+      var submissions = lsGet('cis_homework_submissions', []);
+      submissions.push({ id: Date.now(), homeworkId: hwId, studentId: currentUser.id, studentName: currentUser.name, txt: txt, submittedAt: new Date().toISOString() });
+      lsSet('cis_homework_submissions', submissions);
+      addLog('提交作业', 'HW:' + hwId);
+      loadHomework();
+    }
+
+    function viewHomeworkSubmissions(hwId) {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var hw = homework.find(function(h) { return h.id === hwId; });
+      var hwSubs = submissions.filter(function(s) { return s.homeworkId === hwId; });
+      alert(hw.title + '\n\n' + hwSubs.map(function(s) { return s.studentName + ': ' + s.txt; }).join('\n') || '暂无提交');
+    }
+
+    // ===== 名单 =====
+    function loadRoster() {
+      var members = lsGet('cis_members', []);
+      var groups = ['全部', '文教组 A', '文教组 B', '文教组 C', '文教组 D', '文教组 E'];
+      var groupFilter = $id('rosterGroupFilter') ? $id('rosterGroupFilter').value : 'all';
+      var filtered = groupFilter === 'all' ? members : members.filter(function(m) { return m.group === groupFilter; });
+
+      var filterHtml = '<label style="margin-right:8px;"><span class="cn-only">按组筛选：</span><span class="en-only">Filter by group:</span></label>' +
+        '<select id="rosterGroupFilter" onchange="loadRoster()" style="padding:6px;">' +
+        groups.map(function(g, i) {
+          return '<option value="' + (i === 0 ? 'all' : g) + '" ' + (groupFilter === (i === 0 ? 'all' : g) ? 'selected' : '') + '>' + g + '</option>';
+        }).join('') +
+        '</select>';
+
+      $id('rosterContent').innerHTML = filterHtml +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>组别</th><th>职位</th></tr></thead><tbody>' +
+        filtered.map(function(m) {
+          return '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + m.className + '</td><td>' + m.group + '</td><td>' + m.position + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    // ===== 点名 =====
+    function loadMarkAttendance() {
+      var members = lsGet('cis_members', []);
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll', 'secretary', 'generalAffairs', 'publicRelations', 'discipline'].includes(currentUser.role);
+      if (!isTeacher) {
+        $id('markAttendanceContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有点名权限</span><span class="en-only">You do not have attendance permission</span></div>';
+        return;
+      }
+      var today = new Date().toLocaleDateString('zh-CN');
+      var html = '<h3><span class="cn-only">今日点名</span><span class="en-only">Mark Attendance</span></h3>' +
+        '<div style="font-size:0.85rem;color:#5a6963;margin-bottom:12px;">' + today + '</div>' +
+        members.map(function(m) {
+          return '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee;">' +
+            '<span>' + m.name + ' (' + m.sid + ')</span>' +
+            '<span>' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;margin-right:4px;" onclick="markAtt(\'' + m.id + '\', \'present\')"><span class="cn-only">出席</span><span class="en-only">Present</span></button> ' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;margin-right:4px;" onclick="markAtt(\'' + m.id + '\', \'absent\')"><span class="cn-only">缺席</span><span class="en-only">Absent</span></button> ' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="markAtt(\'' + m.id + '\', \'late\')"><span class="cn-only">迟到</span><span class="en-only">Late</span></button>' +
+            '</span>' +
+            '</div>';
+        }).join('');
+      $id('markAttendanceContent').innerHTML = html;
+    }
+
+    function markAtt(memberId, status) {
+      var attendance = lsGet('cis_attendance', []);
+      var today = new Date().toLocaleDateString('zh-CN');
+      var rec = attendance.find(function(a) { return a.date === today; });
+      if (!rec) {
+        rec = { date: today, meeting: '社团会议', records: [] };
+        attendance.push(rec);
+      }
+      var existing = rec.records.find(function(r) { return r.memberId === memberId; });
+      if (existing) existing.status = status; else rec.records.push({ memberId: memberId, status: status });
+      lsSet('cis_attendance', attendance);
+      addLog('点名', memberId + ':' + status);
+      alert('已标记：' + status);
+      loadMarkAttendance();
+    }
+
+    // ===== 作业批改 =====
+    function loadGradeHomework() {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+      if (!isTeacher) {
+        $id('gradeHomeworkContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有作业批改权限</span><span class="en-only">You do not have grading permission</span></div>';
+        return;
+      }
+      var html = '<h3><span class="cn-only">待批改作业</span><span class="en-only">Homework to Grade</span></h3>';
+      var hasPending = false;
+      homework.forEach(function(hw) {
+        var subs = submissions.filter(function(s) { return s.homeworkId === hw.id && !s.graded; });
+        if (subs.length > 0) {
+          hasPending = true;
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            '<ul style="margin:8px 0;padding-left:20px;">' +
+            subs.map(function(s) {
+              return '<li>' + s.studentName + ': ' + s.txt + ' ' +
+                '<input type="number" id="grade_' + s.id + '" placeholder="分数" style="padding:4px;width:60px;"> ' +
+                '<input type="text" id="comment_' + s.id + '" placeholder="评语" style="padding:4px;width:100px;"> ' +
+                '<button class="btn btn-primary" style="padding:4px 10px;font-size:0.85rem;" onclick="saveGrade(' + s.id + ')"><span class="cn-only">记分</span><span class="en-only">Save Score</span></button>' +
+                '</li>';
+            }).join('') +
+            '</ul></div>';
+        }
+      });
+      if (!hasPending) html += '<p>暂无待批改作业</p>';
+      $id('gradeHomeworkContent').innerHTML = html;
+    }
+
+    function saveGrade(subId) {
+      var score = $id('grade_' + subId).value;
+      var comment = $id('comment_' + subId).value;
+      if (!score) return alert('请输入分数');
+      var submissions = lsGet('cis_homework_submissions', []);
+      var sub = submissions.find(function(s) { return s.id === subId; });
+      if (sub) {
+        sub.graded = true;
+        sub.score = score;
+        sub.comment = comment;
+        lsSet('cis_homework_submissions', submissions);
+        addLog('作业批改', 'Sub:' + subId + ' Score:' + score);
+        loadGradeHomework();
+      }
+    }
+
+    // ===== 成绩 =====
+    function loadScore() {
+      var members = lsGet('cis_members', []);
+      var grades = lsGet('cis_grades', {});
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+      var canEdit = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll', 'server'].includes(currentUser.role);
+
+      var html = '<h3><span class="cn-only">成绩单</span><span class="en-only">Score Sheet</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>项目1</th><th>项目2</th><th>项目3</th><th>项目4</th><th>项目5</th><th>项目6</th><th>总分</th>' + (canEdit ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+      members.forEach(function(m) {
+        var g = grades[m.id] || [0,0,0,0,0,0];
+        var total = g.reduce(function(a,b){return a+b;},0);
+        var inputs = '';
+        if (canEdit) {
+          inputs = g.map(function(v, i) {
+            return '<input type="number" id="score_' + m.id + '_' + i + '" value="' + (v||0) + '" style="width:40px;" onchange="updateScore(\'' + m.id + '\', ' + i + ', this.value)">';
+          }).join(' ');
+        } else {
+          inputs = g.join(' / ');
+        }
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + inputs + '</td><td><strong>' + total + '/60</strong></td>' + (canEdit ? '<td></td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('scoreContent').innerHTML = html;
+    }
+
+    function updateScore(memberId, itemIndex, value) {
+      var grades = lsGet('cis_grades', {});
+      if (!grades[memberId]) grades[memberId] = [0,0,0,0,0,0];
+      grades[memberId][itemIndex] = parseInt(value) || 0;
+      lsSet('cis_grades', grades);
+      addLog('修改成绩', 'Member:' + memberId + ' Item:' + itemIndex + ' Score:' + value);
+      loadScore();
+    }
+
+    // ===== 缺席总结 =====
+    function loadAbsenceSummary() {
+      var members = lsGet('cis_members', []);
+      var attendance = lsGet('cis_attendance', []);
+      var isLeader = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+      if (!isLeader) {
+        $id('absenceContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有缺席总结权限</span><span class="en-only">You do not have absence summary permission</span></div>';
+        return;
+      }
+      var summary = {};
+      members.forEach(function(m) {
+        summary[m.id] = { name: m.name, sid: m.sid, absent: 0, late: 0, present: 0 };
+      });
+      attendance.forEach(function(a) {
+        (a.records || []).forEach(function(r) {
+          if (summary[r.memberId]) {
+            if (r.status === 'absent') summary[r.memberId].absent++;
+            else if (r.status === 'late') summary[r.memberId].late++;
+            else if (r.status === 'present') summary[r.memberId].present++;
+          }
+        });
+      });
+      var html = '<h3><span class="cn-only">缺席总结</span><span class="en-only">Absence Summary</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>出席</th><th>缺席</th><th>迟到</th><th>操作</th></tr></thead><tbody>';
+      members.forEach(function(m) {
+        var s = summary[m.id];
+        var remindBtn = '<button class="btn btn-outline" style="padding:4px 10px;font-size:0.85rem;" onclick="sendReminder(\'' + m.id + '\')"><span class="cn-only">发送提醒</span><span class="en-only">Send Reminder</span></button>';
+        html += '<tr><td>' + s.name + '</td><td>' + s.sid + '</td><td>' + s.present + '</td><td>' + s.absent + '</td><td>' + s.late + '</td><td>' + remindBtn + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      $id('absenceContent').innerHTML = html;
+    }
+
+    function sendReminder(memberId) {
+      var members = lsGet('cis_members', []);
+      var m = members.find(function(x) { return x.id === memberId; });
+      addLog('缺席提醒', m ? m.name : memberId);
+      alert('已向 ' + (m ? m.name : memberId) + ' 发送缺席提醒');
+    }
+
+    // ===== 会费 =====
+    function loadFee() {
+      var members = lsGet('cis_members', []);
+      var fees = lsGet('cis_fees', []);
+      var canManage = ['treasurer', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server', 'auditor'].includes(currentUser.role);
+
+      var html = '<h3><span class="cn-only">会费管理</span><span class="en-only">Fee Management</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>状态</th>' + (canManage ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+      members.forEach(function(m) {
+        var fee = fees.find(function(f) { return f.memberId === m.id; });
+        var status = fee ? fee.status : '未缴';
+        var btn = canManage ?
+          '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;margin-right:4px;" onclick="markFee(\'' + m.id + '\', \'paid\')"><span class="cn-only">已缴</span><span class="en-only">Paid</span></button>' +
+          '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="markFee(\'' + m.id + '\', \'unpaid\')"><span class="cn-only">未缴</span><span class="en-only">Unpaid</span></button>' : '';
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + status + '</td>' + (canManage ? '<td>' + btn + '</td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('feeContent').innerHTML = html;
+    }
+
+    function markFee(memberId, status) {
+      var fees = lsGet('cis_fees', []);
+      var existing = fees.find(function(f) { return f.memberId === memberId; });
+      if (existing) existing.status = status; else fees.push({ memberId: memberId, status: status });
+      lsSet('cis_fees', fees);
+      addLog('会费', memberId + ':' + status);
+      loadFee();
+    }
+
+    // ===== 财政报告 =====
+    function loadFinanceReport() {
+      var finance = lsGet('cis_finance', []);
+      var canManage = ['treasurer', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server', 'auditor'].includes(currentUser.role);
+
+      var html = '';
+      if (canManage) {
+        html += '<div style="margin-bottom:20px;"><h4><span class="cn-only">录入收支</span><span class="en-only">Add Transaction</span></h4>' +
+          '<form onsubmit="addFinance(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<select id="finType" style="padding:8px;"><option value="in"><span class="cn-only">收入</span><span class="en-only">Income</span></option><option value="out"><span class="cn-only">支出</span><span class="en-only">Expense</span></option></select>' +
+          '<input type="text" id="finDesc" placeholder="说明" style="padding:8px;flex:1;min-width:140px;">' +
+          '<input type="number" id="finAmount" placeholder="金额 (RM)" style="padding:8px;flex:1;min-width:120px;">' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">录入</span><span class="en-only">Add</span></button>' +
+          '</form></div>';
+      }
+
+      var totalIn = 0, totalOut = 0;
+      finance.forEach(function(f) {
+        if (f.type === 'in') totalIn += f.amount; else totalOut += f.amount;
+      });
+      html += '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;margin-bottom:20px;">' +
+        '<strong><span class="cn-only">总收入：</span><span class="en-only">Total Income:</span></strong> RM ' + totalIn.toFixed(2) + ' &nbsp;&nbsp;' +
+        '<strong><span class="cn-only">总支出：</span><span class="en-only">Total Expense:</span></strong> RM ' + totalOut.toFixed(2) + ' &nbsp;&nbsp;' +
+        '<strong><span class="cn-only">结余：</span><span class="en-only">Balance:</span></strong> RM ' + (totalIn - totalOut).toFixed(2) +
+        '</div>' +
+        '<table><thead><tr><th>日期</th><th>类型</th><th>说明</th><th>金额 (RM)</th>' + (canManage ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+      finance.forEach(function(f) {
+        var delBtn = canManage ? '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="deleteFinance(' + f.id + ')"><span class="cn-only">删除</span><span class="en-only">Delete</span></button>' : '';
+        html += '<tr><td>' + f.date + '</td><td>' + (f.type === 'in' ? '<span class="cn-only">收入</span><span class="en-only">Income</span>' : '<span class="cn-only">支出</span><span class="en-only">Expense</span>') + '</td><td>' + f.desc + '</td><td>' + f.amount.toFixed(2) + '</td>' + (canManage ? '<td>' + delBtn + '</td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('financeReportContent').innerHTML = html;
+    }
+
+    function addFinance() {
+      var type = $id('finType').value;
+      var desc = $id('finDesc').value;
+      var amount = parseFloat($id('finAmount').value);
+      if (!desc || !amount) return alert('请填写完整信息');
+      var finance = lsGet('cis_finance', []);
+      finance.push({ id: Date.now(), date: new Date().toLocaleDateString('zh-CN'), type: type, desc: desc, amount: amount });
+      lsSet('cis_finance', finance);
+      addLog('财政', type + ':' + desc + ':' + amount);
+      loadFinanceReport();
+    }
+
+    function deleteFinance(id) {
+      if (!confirm('确定删除此笔记录？')) return;
+      var finance = lsGet('cis_finance', []);
+      finance = finance.filter(function(f) { return f.id !== id; });
+      lsSet('cis_finance', finance);
+      addLog('删除财政记录', 'ID:' + id);
+      loadFinanceReport();
+    }
+
+    // ===== 文件 =====
+    function loadFile() {
+      var files = lsGet('cis_files', []);
+      var html = '<h3><span class="cn-only">文件管理</span><span class="en-only">File Management</span></h3>';
+      if (files.length === 0) html += '<p>暂无文件</p>';
+      else {
+        html += '<table><thead><tr><th>文件名</th><th>大小</th><th>上传人</th><th>上传时间</th><th>操作</th></tr></thead><tbody>';
+        files.forEach(function(f) {
+          html += '<tr><td>' + f.name + '</td><td>' + f.size + '</td><td>' + f.uploader + '</td><td>' + f.time + '</td><td><button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="downloadFile(\'' + f.id + '\')"><span class="cn-only">下载</span><span class="en-only">Download</span></button></td></tr>';
+        });
+        html += '</tbody></table>';
+      }
+      html += '<div style="margin-top:20px;"><form onsubmit="uploadFile(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<input type="file" id="fileInput" style="padding:8px;flex:1;min-width:200px;">' +
+        '<button type="submit" class="btn btn-primary"><span class="cn-only">上传</span><span class="en-only">Upload</span></button>' +
+        '</form></div>';
+      $id('fileContent').innerHTML = html;
+    }
+
+    function uploadFile() {
+      var input = $id('fileInput');
+      if (!input.files || input.files.length === 0) return alert('请选择文件');
+      var file = input.files[0];
+      var files = lsGet('cis_files', []);
+      files.push({ id: Date.now(), name: file.name, size: (file.size/1024).toFixed(1) + ' KB', uploader: currentUser.name, time: new Date().toLocaleString('zh-CN') });
+      lsSet('cis_files', files);
+      addLog('上传文件', file.name);
+      input.value = '';
+      loadFile();
+    }
+
+    function downloadFile(id) {
+      alert('下载功能演示：实际文件下载需后端支持');
+    }
+
+    // ===== 看板 =====
+    function loadDashboard() {
+      var members = lsGet('cis_members', []);
+      var attendance = lsGet('cis_attendance', []);
+      var totalMembers = members.length;
+      var totalAtt = attendance.reduce(function(sum, a) { return sum + (a.records ? a.records.length : 0); }, 0);
+      var absentCount = attendance.reduce(function(sum, a) { return sum + (a.records ? a.records.filter(function(r) { return r.status === 'absent'; }).length : 0); }, 0);
+      $id('dashboardContent').innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + totalMembers + '</h3><p><span class="cn-only">总会员</span><span class="en-only">Total Members</span></p></div>' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + totalAtt + '</h3><p><span class="cn-only">点名记录数</span><span class="en-only">Attendance Records</span></p></div>' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + absentCount + '</h3><p><span class="cn-only">总缺席人次</span><span class="en-only">Total Absences</span></p></div>' +
+        '</div>';
+    }
+
+    // ===== 操作日志 =====
+    function loadLog() {
+      var logs = lsGet('cis_logs', []);
+      $id('logContent').innerHTML = '<div style="max-height:400px;overflow-y:auto;border:1px solid #ddd;padding:10px;border-radius:8px;">' +
+        logs.map(function(l) {
+          return '<div style="padding:8px;border-bottom:1px solid #eee;"><strong>' + l.who + '</strong>：' + l.action + ' (' + l.details + ')<br><small>' + new Date(l.timestamp).toLocaleString() + '</small></div>';
+        }).join('') + '</div>';
+    }
+
+    // ===== 文教组与账号 =====
+    function loadEduGroup() {
+      var members = lsGet('cis_members', []);
+      var html = '<h3><span class="cn-only">文教组与账号</span><span class="en-only">Education Groups & Accounts</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>组别</th><th>职位</th></tr></thead><tbody>' +
+        members.map(function(m) {
+          return '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + m.group + '</td><td>' + m.position + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      $id('eduGroupContent').innerHTML = html;
+    }
+
+    // ===== 我的设备 =====
+    function loadDevices() {
+      var devices = lsGet('cis_devices', []);
+      $id('devicesContent').innerHTML = '<table><thead><tr><th>设备</th><th>浏览器</th><th>最后登入</th><th>操作</th></tr></thead><tbody>' +
+        devices.map(function(d) {
+          return '<tr><td>' + d.device + '</td><td>' + d.browser + '</td><td>' + d.time + '</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="removeDevice(\'' + d.id + '\')"><span class="cn-only">退出</span><span class="en-only">Sign Out</span></button></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    function removeDevice(id) {
+      var devices = lsGet('cis_devices', []);
+      devices = devices.filter(function(d) { return d.id !== id; });
+      lsSet('cis_devices', devices);
+      loadDevices();
+    }
+
+    // ===== 其他 =====
+    function loadOther() {
+      $id('otherContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">其他设置页面</span><span class="en-only">Other Settings Page</span><br><span class="cn-only">服务器管理员专用：系统设置与维护</span><span class="en-only">Server Manager: System Settings & Maintenance</span></div>';
+    }
+
+    var pageLoaders = {
+      announceSection: loadAnnouncements,
+      attendanceSection: loadMarkAttendance,
+      devicesSection: loadDevices,
+      homeworkSection: loadHomework,
+      rosterSection: loadRoster,
+      myRecordSection: loadMyRecord,
+      markAttendanceSection: loadMarkAttendance,
+      meetingRecordSection: loadMyRecord,
+      assetSection: loadMyRecord,
+      feeSection: loadFee,
+      financeReportSection: loadFinanceReport,
+      promotionSection: loadMyRecord,
+      gradeHomeworkSection: loadGradeHomework,
+      scoreSection: loadScore,
+      absenceSection: loadAbsenceSummary,
+      dashboardSection: loadDashboard,
+      logSection: loadLog,
+      eduGroupSection: loadEduGroup,
+      otherSection: loadOther,
+      fileSection: loadFile
+    };
+
+    window.logout = function() {
+      localStorage.removeItem('cis_user');
+      appInitialized = false;
+      window.location.href = 'login.html';
+    };
+
+    var savedLang = localStorage.getItem('cis_lang');
+    if (savedLang) { currentLang = savedLang; document.body.className = 'lang-' + savedLang; }
+
+    var userStr = localStorage.getItem('cis_user');
+    if (!userStr) {
+      window.location.href = 'login.html';
+    } else {
+      currentUser = JSON.parse(userStr);
+      if (!appInitialized) {
+        appInitialized = true;
+        initApp();
+      }
+    }
+    updateLanguageDisplay();
+    function closeGradeModal() {}
+  </script>
+</body>
+</html>
