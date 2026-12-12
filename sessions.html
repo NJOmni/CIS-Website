@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>非常规点名 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('sessions.html'); loadSessions();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">非常规点名</span><span class="en-only">Irregular Attendance</span>
+      </div>
+      <section id="sessionsSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">非常规点名</span><span class="en-only">Irregular Attendance</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="sessionsContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 非常规点名 =====
+    function loadSessions() {
+      var sessions = lsGet('cis_sessions', []);
+      var members = lsGet('cis_members', []);
+      var canManage = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll', 'secretary', 'generalAffairs', 'publicRelations', 'discipline'].includes(currentUser.role);
+
+      var html = '<h3 style="text-align:center;"><span class="cn-only">非常规点名</span><span class="en-only">Irregular Attendance</span></h3>';
+
+      if (canManage) {
+        html += '<div style="margin-bottom:16px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);">' +
+          '<h4 style="margin-top:0;"><span class="cn-only">新增场次</span><span class="en-only">Add Session</span></h4>' +
+          '<form onsubmit="publishSession(); return false;" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;">' +
+          '<div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">场次名称</span><span class="en-only">Session Name</span></label>' +
+          '<input type="text" id="sessName" placeholder="例如：周六特别工作坊" style="padding:8px;">' +
+          '</div>' +
+          '<div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">日期</span><span class="en-only">Date</span></label>' +
+          '<input type="date" id="sessDate" style="padding:8px;">' +
+          '</div>' +
+          '<div style="flex-shrink:0;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;">' +
+          '<button type="submit" class="btn btn-primary" style="padding:8px 20px;"><span class="cn-only">新增场次</span><span class="en-only">Add Session</span></button>' +
+          '</div>' +
+          '</form>' +
+          '</div>';
+      }
+
+      html += '<table style="width:100%;margin-top:8px;"><thead><tr>' +
+        '<th style="text-align:left;"><span class="cn-only">场次名称</span><span class="en-only">Session Name</span></th>' +
+        '<th style="text-align:left;"><span class="cn-only">日期</span><span class="en-only">Date</span></th>' +
+        '<th style="text-align:center;"><span class="cn-only">状态</span><span class="en-only">Status</span></th>' +
+        (canManage ? '<th style="text-align:center;"><span class="cn-only">操作</span><span class="en-only">Action</span></th>' : '') +
+        '</tr></thead><tbody>';
+
+      if (sessions.length === 0) {
+        html += '<tr><td colspan="4" style="text-align:center;color:var(--mut);"><span class="cn-only">暂无场次</span><span class="en-only">No sessions</span></td></tr>';
+      } else {
+        sessions.forEach(function(s) {
+          var isSubmitted = s.submitted !== null;
+          var statusBadge = isSubmitted ? '<span style="color:#27ae60;font-weight:bold;"><span class="cn-only">已提交</span><span class="en-only">Submitted</span></span>' : '<span style="color:#c0392b;font-weight:bold;"><span class="cn-only">待提交</span><span class="en-only">Pending</span></span>';
+          var btn = '';
+          if (canManage && !isSubmitted) {
+            btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="loadSessionDetail(' + s.id + ')"><span class="cn-only">标记点名</span><span class="en-only">Mark Attendance</span></button>';
+          } else if (canManage && isSubmitted) {
+            btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="exportSessionPDF(' + s.id + ')"><span class="cn-only">导出名单PDF</span><span class="en-only">Export Roster PDF</span></button>';
+          }
+          html += '<tr>' +
+            '<td style="text-align:left;">' + s.name + '</td>' +
+            '<td style="text-align:left;">' + s.date + '</td>' +
+            '<td style="text-align:center;">' + statusBadge + '</td>' +
+            (canManage ? '<td style="text-align:center;">' + btn + '</td>' : '') +
+            '</tr>';
+        });
+      }
+      html += '</tbody></table>';
+
+      // 提前一天提醒会长
+      var today = new Date();
+      var tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      var tomorrowStr = tomorrow.getFullYear() + '-' + String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + String(tomorrow.getDate()).padStart(2, '0');
+      var pendingTomorrow = sessions.filter(function(s) { return s.date === tomorrowStr && s.submitted === null && s.group === 0; });
+      if (pendingTomorrow.length > 0 && (currentUser.role === 'president' || currentUser.role === 'server')) {
+        var names = pendingTomorrow.map(function(s) { return s.name; }).join('、');
+        alert(currentLang === 'zh' ?
+          '提醒：明天有非常规活动需要核对名单：' + names +
+          '\n请前往非常规点名页面增加会员并核对。' :
+          'Reminder: Off-schedule sessions need roster check tomorrow: ' + names +
+          '\nPlease go to Irregular Attendance to add members and check roster.');
+      }
+
+      $id('sessionsContent').innerHTML = html;
+    }
+
+    function publishSession() {
+      var name = $id('sessName').value;
+      var date = $id('sessDate').value;
+      if (!name || !date) return alert(currentLang === 'zh' ? '请填写场次名称和日期' : 'Please fill in session name and date.');
+      var sessions = lsGet('cis_sessions', []);
+      sessions.push({ id: Date.now(), name: name, date: date, type: 'irregular', group: 0, participants: [], submitted: null, locked: 0 });
+      lsSet('cis_sessions', sessions);
+      addLog('新增非常规点名场次', 'Session:' + name + ' Date:' + date);
+      $id('sessName').value = '';
+      $id('sessDate').value = '';
+      loadSessions();
+    }
+
+    function loadSessionDetail(sessionId) {
+      var sessions = lsGet('cis_sessions', []);
+      var members = lsGet('cis_members', []);
+      var s = sessions.find(function(x) { return x.id === sessionId; });
+      if (!s) return;
+
+      var html = '<h3 style="text-align:center;"><span class="cn-only">场次点名</span><span class="en-only">Session Attendance</span></h3>' +
+        '<div style="margin-bottom:12px;text-align:center;color:var(--mut);font-size:0.9rem;">' +
+        '<span class="cn-only">场次：</span><span class="en-only">Session: </span>' + s.name + ' &nbsp;|&nbsp; ' +
+        '<span class="cn-only">日期：</span><span class="en-only">Date: </span>' + s.date +
+        '</div>' +
+        '<div style="text-align:center;margin-bottom:12px;">' +
+        '<button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;" onclick="loadSessions()"><span class="cn-only">返回</span><span class="en-only">Back</span></button>' +
+        '</div>' +
+        '<table style="width:100%;margin-top:8px;"><thead><tr>' +
+        '<th style="text-align:left;"><span class="cn-only">姓名</span><span class="en-only">Name</span></th>' +
+        '<th style="text-align:left;"><span class="cn-only">学号</span><span class="en-only">Student ID</span></th>' +
+        '<th style="text-align:center;"><span class="cn-only">状态</span><span class="en-only">Status</span></th>' +
+        '</tr></thead><tbody>';
+
+      members.forEach(function(m) {
+        var existing = (s.participants || []).find(function(p) { return p.memberId === m.id; });
+        var statusBadge = existing ? (existing.status === 'present' ? '<span style="color:#27ae60;"><span class="cn-only">出席</span><span class="en-only">Present</span></span>' : existing.status === 'absent' ? '<span style="color:#c0392b;"><span class="cn-only">缺席</span><span class="en-only">Absent</span></span>' : '<span style="color:#95a5a6;"><span class="cn-only">未标记</span><span class="en-only">Not Marked</span></span>') : '<span style="color:#95a5a6;"><span class="cn-only">未标记</span><span class="en-only">Not Marked</span></span>';
+        var btn = '';
+        if (existing) {
+          btn = '<button class="btn btn-outline" style="padding:4px 6px;font-size:0.75rem;margin-right:2px;" onclick="toggleSessionAtt(' + sessionId + ', \'' + m.id + '\', \'present\')"><span class="cn-only">出</span></button>' +
+            '<button class="btn btn-outline" style="padding:4px 6px;font-size:0.75rem;margin-right:2px;" onclick="toggleSessionAtt(' + sessionId + ', \'' + m.id + '\', \'absent\')"><span class="cn-only">缺</span></button>';
+        } else {
+          btn = '<button class="btn btn-primary" style="padding:4px 6px;font-size:0.75rem;" onclick="addSessionAtt(' + sessionId + ', \'' + m.id + '\', \'present\')"><span class="cn-only">加入</span></button>';
+        }
+        html += '<tr>' +
+          '<td style="text-align:left;">' + m.name + '</td>' +
+          '<td style="text-align:left;">' + m.sid + '</td>' +
+          '<td style="text-align:center;">' + statusBadge + ' ' + btn + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>' +
+        '<div style="margin-top:12px;text-align:center;">' +
+        '<button class="btn btn-primary" style="padding:6px 16px;" onclick="submitSession(' + sessionId + ')"><span class="cn-only">提交点名</span><span class="en-only">Submit Attendance</span></button>' +
+        '&nbsp;&nbsp;' +
+        '<button class="btn btn-outline" style="padding:6px 16px;" onclick="exportSessionPDF(' + sessionId + ')"><span class="cn-only">导出名单PDF</span><span class="en-only">Export Roster PDF</span></button>' +
+        '</div>';
+      $id('sessionsContent').innerHTML = html;
+    }
+
+    function toggleSessionAtt(sessionId, memberId, status) {
+      var sessions = lsGet('cis_sessions', []);
+      var s = sessions.find(function(x) { return x.id === sessionId; });
+      if (!s) return;
+      if (!s.participants) s.participants = [];
+      var existing = s.participants.find(function(p) { return p.memberId === memberId; });
+      if (existing) existing.status = status;
+      lsSet('cis_sessions', sessions);
+      loadSessionDetail(sessionId);
+    }
+
+    function addSessionAtt(sessionId, memberId, status) {
+      var sessions = lsGet('cis_sessions', []);
+      var s = sessions.find(function(x) { return x.id === sessionId; });
+      if (!s) return;
+      if (!s.participants) s.participants = [];
+      s.participants.push({ memberId: memberId, status: status });
+      lsSet('cis_sessions', sessions);
+      loadSessionDetail(sessionId);
+    }
+
+    function submitSession(sessionId) {
+      var sessions = lsGet('cis_sessions', []);
+      var s = sessions.find(function(x) { return x.id === sessionId; });
+      if (!s) return;
+      if (!s.participants || s.participants.length === 0) return alert(currentLang === 'zh' ? '请先增加并标记会员' : 'Please add and mark members first.');
+      s.submitted = { ts: Date.now(), who: currentUser.name };
+      lsSet('cis_sessions', sessions);
+      addLog('提交非常规点名', 'Session:' + s.name + ' Date:' + s.date);
+      alert(currentLang === 'zh' ? '点名已提交' : 'Attendance submitted.');
+      loadSessions();
+    }
+
+    function exportSessionPDF(sessionId) {
+      var sessions = lsGet('cis_sessions', []);
+      var members = lsGet('cis_members', []);
+      var s = sessions.find(function(x) { return x.id === sessionId; });
+      if (!s) return;
+
+      var html = '<html><head><title>点名名单</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#000;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #000;padding:8px;text-align:left;font-size:12px;}th{background:#f0f0f0;}h2{text-align:center;}</style></head><body>' +
+        '<h2>创造与发明学会 - 非常规点名名单</h2>' +
+        '<p><strong>场次：</strong>' + s.name + ' &nbsp;|&nbsp; <strong>日期：</strong>' + s.date + '</p>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>状态</th></tr></thead><tbody>';
+      members.forEach(function(m) {
+        var existing = (s.participants || []).find(function(p) { return p.memberId === m.id; });
+        var status = existing ? (existing.status === 'present' ? '出席' : existing.status === 'absent' ? '缺席' : '未标记') : '未标记';
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + status + '</td></tr>';
+      });
+      html += '</tbody></table><p style="text-align:center;margin-top:20px;">生成于 ' + new Date().toLocaleString() + '</p></body></html>';
+
+      var pw = window.open('', '_blank');
+      pw.document.write(html);
+      pw.document.close();
+      pw.onload = function() { pw.print(); };
+    }
+  </script>
+</body>
+</html>

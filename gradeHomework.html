@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业批改 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('gradeHomework.html'); loadGradeHomework();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">作业批改</span><span class="en-only">Grade Homework</span>
+      </div>
+      <section id="gradeHomeworkSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">作业批改</span><span class="en-only">Grade Homework</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="gradeHomeworkContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 作业批改 =====
+    function loadGradeHomework() {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+      if (!isTeacher) {
+        $id('gradeHomeworkContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有作业批改权限</span><span class="en-only">You do not have grading permission</span></div>';
+        return;
+      }
+      var html = '<h3><span class="cn-only">待批改作业</span><span class="en-only">Homework to Grade</span></h3>';
+      var hasPending = false;
+      homework.forEach(function(hw) {
+        var subs = submissions.filter(function(s) { return s.homeworkId === hw.id && !s.graded; });
+        if (subs.length > 0) {
+          hasPending = true;
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            '<ul style="margin:8px 0;padding-left:20px;">' +
+            subs.map(function(s) {
+              return '<li>' + s.studentName + ': ' + (s.fileName || '无') + ' (' + ((s.fileSize && s.fileSize > 0) ? s.fileSize : 0) + ' KB)' + ' ' +
+                '<input type="number" id="grade_' + s.id + '" placeholder="分数(0-10)" min="0" max="10" style="padding:4px;width:60px;"> ' +
+                '<input type="text" id="comment_' + s.id + '" placeholder="评语" style="padding:4px;width:100px;"> ' +
+                '<button class="btn btn-primary" style="padding:4px 10px;font-size:0.85rem;" onclick="saveGrade(' + s.id + ')"><span class="cn-only">记分</span><span class="en-only">Save Score</span></button>' +
+                '</li>';
+            }).join('') +
+            '</ul></div>';
+        }
+      });
+      if (!hasPending) html += '<p>暂无待批改作业</p>';
+      $id('gradeHomeworkContent').innerHTML = html;
+    }
+
+    function saveGrade(subId) {
+      var score = $id('grade_' + subId).value;
+      var comment = $id('comment_' + subId).value;
+      if (!score) return alert('请输入分数');
+      var submissions = lsGet('cis_homework_submissions', []);
+      var sub = submissions.find(function(s) { return s.id === subId; });
+      if (sub) {
+        sub.graded = true;
+        sub.score = score;
+        sub.comment = comment;
+        lsSet('cis_homework_submissions', submissions);
+
+        // 自动写入成绩表（项目1）
+        var grades = lsGet('cis_grades', {});
+        if (!grades[sub.studentId]) grades[sub.studentId] = [0,0,0,0,0,0];
+        grades[sub.studentId][0] = parseInt(score) || 0;
+        lsSet('cis_grades', grades);
+        addLog('作业分数写入成绩表', 'Student:' + sub.studentId + ' HW:' + subId + ' Score:' + score);
+
+        loadGradeHomework();
+        if (typeof loadScore === 'function') loadScore();
+      }
+    }
+  </script>
+</body>
+</html>

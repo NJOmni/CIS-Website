@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>财政报告 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('financeReport.html'); loadFinanceReport();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">财政报告</span><span class="en-only">Finance Report</span>
+      </div>
+      <section id="financeReportSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">财政报告</span><span class="en-only">Finance Report</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="financeReportContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 财政报告 =====
+    function loadFinanceReport() {
+      var finance = lsGet('cis_finance', []);
+      var members = lsGet('cis_members', []);
+      var fees = lsGet('cis_fees', []);
+      var canManage = ['treasurer', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server', 'auditor'].includes(currentUser.role);
+      var isAdvisor = currentUser.role === 'consultant';
+
+      var totalIn = 0, totalOut = 0;
+      finance.forEach(function(f) {
+        if (f.type === 'in') totalIn += f.amount; else totalOut += f.amount;
+      });
+
+      var feePaid = 0, feeUnpaid = 0, feeOverdue = 0;
+      members.forEach(function(m) {
+        var f = fees.find(function(x) { return x.memberId === m.id; });
+        if (!f || f.status === 'unpaid') feeUnpaid++;
+        else if (f.status === 'paid') feePaid++;
+        else if (f.status === 'x') feeOverdue++;
+      });
+
+      var html = '';
+      html += '<h3 style="text-align:center;"><span class="cn-only">财政报告</span><span class="en-only">Finance Report</span></h3>';
+
+      if (canManage) {
+        html += '<div style="margin-bottom:16px;padding:16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);">' +
+          '<h4 style="margin-top:0;"><span class="cn-only">录入收支</span><span class="en-only">Record Transaction</span></h4>' +
+          '<form onsubmit="addFinance(); return false;" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;">' +
+          '<div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">类别</span><span class="en-only">Category</span></label>' +
+          '<select id="finType" style="padding:8px;"><option value="in"><span class="cn-only">收入</span><span class="en-only">Income</span></option><option value="out"><span class="cn-only">支出</span><span class="en-only">Expense</span></option></select>' +
+          '</div>' +
+          '<div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">日期</span><span class="en-only">Date</span></label>' +
+          '<input type="date" id="finDate" style="padding:8px;">' +
+          '</div>' +
+          '<div style="flex:1;min-width:120px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">金额 (RM)</span></label>' +
+          '<input type="number" id="finAmount" placeholder="0.00" style="padding:8px;">' +
+          '</div>' +
+          '<div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">说明</span><span class="en-only">Description</span></label>' +
+          '<input type="text" id="finDesc" style="padding:8px;">' +
+          '</div>' +
+          '<div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px;">' +
+          '<label style="font-size:0.85rem;"><span class="cn-only">收据或凭证照片（必填）</span><span class="en-only">Receipt / Proof (Required)</span></label>' +
+          '<input type="file" id="finPhoto" accept="image/*,.pdf" style="padding:6px;">' +
+          '</div>' +
+          '<div style="flex-shrink:0;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;">' +
+          '<button type="submit" class="btn btn-primary" style="padding:8px 20px;"><span class="cn-only">录入</span><span class="en-only">Record</span></button>' +
+          '</div>' +
+          '</form>' +
+          '</div>';
+      }
+
+      html += '<div style="margin-bottom:16px;padding:16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;">' +
+        '<strong><span class="cn-only">收入：</span><span class="en-only">Income:</span></strong> RM ' + totalIn.toFixed(2) + ' &nbsp;&nbsp;' +
+        '<strong><span class="cn-only">支出：</span><span class="en-only">Expense:</span></strong> RM ' + totalOut.toFixed(2) + ' &nbsp;&nbsp;' +
+        '<strong><span class="cn-only">结余：</span><span class="en-only">Balance:</span></strong> RM ' + (totalIn - totalOut).toFixed(2) +
+        '</div>';
+
+      html += '<div style="margin-bottom:16px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:0.9rem;text-align:center;">' +
+        '<span class="cn-only">会费：</span><span class="en-only">Fees:</span> ' +
+        '<span style="color:#27ae60;">已缴 ' + feePaid + ' 人</span>，' +
+        '<span style="color:#c0392b;">未缴 ' + feeUnpaid + ' 人</span>，' +
+        '<span style="color:#c0392b;font-weight:bold;">严重拖欠 ' + feeOverdue + ' 人</span>' +
+        '</div>';
+
+      if (canManage) {
+        html += '<div style="margin-bottom:16px;text-align:center;">' +
+          '<button class="btn btn-outline" style="padding:6px 14px;font-size:0.85rem;margin-right:8px;" onclick="remindFinanceConfirm()"><span class="cn-only">提醒查账与顾问</span><span class="en-only">Remind Auditor & Advisor</span></button>' +
+          '<button class="btn btn-outline" style="padding:6px 14px;font-size:0.85rem;" onclick="exportFinancePDF()"><span class="cn-only">导出PDF</span><span class="en-only">Export PDF</span></button>' +
+          '</div>';
+      }
+
+      var hasPhotoCol = finance.some(function(f) { return f.photo; });
+      html += '<table style="width:100%;margin-top:8px;"><thead><tr>' +
+        '<th style="text-align:left;"><span class="cn-only">日期</span><span class="en-only">Date</span></th>' +
+        '<th style="text-align:left;"><span class="cn-only">说明</span><span class="en-only">Description</span></th>' +
+        '<th style="text-align:right;"><span class="cn-only">收入</span><span class="en-only">Income</span></th>' +
+        '<th style="text-align:right;"><span class="cn-only">支出</span><span class="en-only">Expense</span></th>' +
+        '<th style="text-align:right;"><span class="cn-only">结余</span><span class="en-only">Balance</span></th>' +
+        (hasPhotoCol ? '<th style="text-align:center;"><span class="cn-only">凭证</span><span class="en-only">Receipt</span></th>' : '') +
+        (canManage ? '<th style="text-align:center;"><span class="cn-only">操作</span><span class="en-only">Action</span></th>' : '') +
+        '</tr></thead><tbody>';
+
+      var runningBalance = 0;
+      finance.forEach(function(f) {
+        if (f.type === 'in') runningBalance += f.amount; else runningBalance -= f.amount;
+        var photoCell = f.photo ? '<td style="font-size:0.8rem;color:var(--mut);text-align:center;">' + f.photo + '</td>' : '<td style="text-align:center;">-</td>';
+        var delBtn = '';
+        if (canManage) {
+          if (isAdvisor) {
+            delBtn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;color:#c0392b;border-color:#c0392b;" onclick="deleteFinanceWithReason(\'' + f.id + '\')"><span class="cn-only">删除</span><span class="en-only">Delete</span></button>';
+          } else {
+            delBtn = '<span style="color:#c0392b;font-size:0.75rem;"><span class="cn-only">仅顾问</span><span class="en-only">Advisor Only</span></span>';
+          }
+        }
+        html += '<tr>' +
+          '<td style="text-align:left;">' + f.date + '</td>' +
+          '<td style="text-align:left;">' + f.desc + '</td>' +
+          '<td style="text-align:right;">' + (f.type === 'in' ? f.amount.toFixed(2) : '-') + '</td>' +
+          '<td style="text-align:right;">' + (f.type === 'out' ? f.amount.toFixed(2) : '-') + '</td>' +
+          '<td style="text-align:right; font-weight:bold; color:' + (runningBalance >= 0 ? '#27ae60' : '#c0392b') + ';">' + runningBalance.toFixed(2) + '</td>' +
+          (hasPhotoCol ? photoCell : '') +
+          (canManage ? '<td style="text-align:center;">' + delBtn + '</td>' : '') +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+
+      var financeConfirm = lsGet('cis_finance_confirm', { auditor: false, advisor: false });
+      var advisorConfirmed = financeConfirm.advisor ? '<span style="color:#27ae60;"><span class="cn-only">顾问 已确认</span><span class="en-only">Advisor Confirmed</span></span>' : '<span style="color:#c0392b;"><span class="cn-only">顾问 待确认</span><span class="en-only">Advisor Pending</span></span>';
+      var auditorConfirmed = financeConfirm.auditor ? '<span style="color:#27ae60;"><span class="cn-only">查账 已确认</span><span class="en-only">Auditor Confirmed</span></span>' : '<span style="color:#c0392b;"><span class="cn-only">查账 待确认</span><span class="en-only">Auditor Pending</span></span>';
+
+      html += '<div style="margin-top:16px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center; font-size:0.9rem;">' +
+        '<span style="margin-right:16px;">' + advisorConfirmed + '</span>' +
+        '<span style="margin-right:16px;">' + auditorConfirmed + '</span>' +
+        '</div>';
+
+      if (canManage && !(financeConfirm.advisor && financeConfirm.auditor)) {
+        html += '<div style="margin-top:8px;text-align:center;color:#c0392b;font-size:0.85rem;"><span class="cn-only">需要查账和顾问都确认后才能导出。</span><span class="en-only">Both Auditor and Advisor must confirm before export.</span></div>';
+      }
+
+      if (canManage) {
+        html += '<div style="margin-top:12px;text-align:center;">';
+        if (!financeConfirm.auditor) {
+          html += '<button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;margin-right:8px;" onclick="confirmFinance(\'auditor\')"><span class="cn-only">查账确认</span><span class="en-only">Auditor Confirm</span></button>';
+        }
+        if (!financeConfirm.advisor) {
+          html += '<button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;color:#27ae60;border-color:#27ae60;" onclick="confirmFinance(\'advisor\')"><span class="cn-only">顾问确认</span><span class="en-only">Advisor Confirm</span></button>';
+        }
+        html += '</div>';
+      }
+
+      $id('financeReportContent').innerHTML = html;
+    }
+
+    function confirmFinance(role) {
+      var confirm = lsGet('cis_finance_confirm', { auditor: false, advisor: false });
+      confirm[role] = true;
+      lsSet('cis_finance_confirm', confirm);
+      addLog('财政确认', role + ' 已确认财政报告');
+      alert(currentLang === 'zh' ? (role === 'auditor' ? '查账确认完成。' : '顾问确认完成。') : (role === 'auditor' ? 'Auditor confirmed.' : 'Advisor confirmed.'));
+      loadFinanceReport();
+    }
+
+    function remindFinanceConfirm() {
+      var financeConfirm = lsGet('cis_finance_confirm', { auditor: false, advisor: false });
+      var pending = [];
+      if (!financeConfirm.auditor) pending.push(currentLang === 'zh' ? '查账' : 'Auditor');
+      if (!financeConfirm.advisor) pending.push(currentLang === 'zh' ? '顾问' : 'Advisor');
+      if (pending.length === 0) {
+        alert(currentLang === 'zh' ? '查账和顾问都已确认。' : 'Auditor and Advisor have both confirmed.');
+        return;
+      }
+      alert(currentLang === 'zh' ?
+        '请尽快让以下角色确认财政报告：' + pending.join('、') +
+        '\n\n未确认前无法导出 PDF。' :
+        'Please ask the following to confirm the finance report: ' + pending.join(', ') +
+        '\n\nPDF export is disabled until confirmed.');
+      addLog('财政提醒确认', pending.join('、'));
+    }
+
+    function deleteFinanceWithReason(id) {
+      var reason = currentLang === 'zh' ? prompt('请输入删除原因：') : prompt('Enter deletion reason:');
+      if (reason === null || reason.trim() === '') {
+        alert(currentLang === 'zh' ? '必须填写删除原因。' : 'Reason is required to delete.');
+        return;
+      }
+      var finance = lsGet('cis_finance', []);
+      var target = finance.find(function(f) { return f.id === id; });
+      if (!target) return;
+      finance = finance.filter(function(f) { return f.id !== id; });
+      lsSet('cis_finance', finance);
+      addLog('财政删除记录（顾问）', 'ID:' + id + ' | 原因: ' + reason + ' | 原记录: ' + target.type + ' ' + target.desc + ' RM ' + target.amount);
+      alert(currentLang === 'zh' ? '已删除，原因已记入日志。' : 'Deleted, reason logged.');
+      loadFinanceReport();
+    }
+
+    function exportFinancePDF() {
+      var finance = lsGet('cis_finance', []);
+      var financeConfirm = lsGet('cis_finance_confirm', { auditor: false, advisor: false });
+      if (!financeConfirm.advisor || !financeConfirm.auditor) {
+        alert(currentLang === 'zh' ? '需要查账和顾问都确认后才能导出PDF。' : 'Both Auditor and Advisor must confirm before exporting PDF.');
+        return;
+      }
+      var totalIn = 0, totalOut = 0;
+      finance.forEach(function(f) {
+        if (f.type === 'in') totalIn += f.amount; else totalOut += f.amount;
+      });
+      var incomeItems = finance.filter(function(f) { return f.type === 'in'; });
+      var expenseItems = finance.filter(function(f) { return f.type === 'out'; });
+
+      var html = '<html><head><title>财政报告</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#000;}table{border-collapse:collapse;width:100%;margin-bottom:20px;}th,td{border:1px solid #000;padding:8px;text-align:left;font-size:12px;}th{background:#f0f0f0;}h2{text-align:center;}h3{text-align:center;margin-top:20px;}.total{text-align:center;font-size:16px;margin:20px 0;}</style></head><body>' +
+        '<h2>创造与发明学会 - 财政报告</h2>' +
+        '<div class="total"><strong>总收入：RM ' + totalIn.toFixed(2) + '</strong> &nbsp;|&nbsp; <strong>总支出：RM ' + totalOut.toFixed(2) + '</strong> &nbsp;|&nbsp; <strong>结余：RM ' + (totalIn - totalOut).toFixed(2) + '</strong></div>' +
+        '<h3>收入</h3>' +
+        '<table><thead><tr><th>日期</th><th>项目</th><th>金额 (RM)</th></tr></thead><tbody>';
+      incomeItems.forEach(function(f) {
+        html += '<tr><td>' + f.date + '</td><td>' + f.desc + '</td><td>' + f.amount.toFixed(2) + '</td></tr>';
+      });
+      if (incomeItems.length === 0) html += '<tr><td colspan="3">暂无收入记录</td></tr>';
+      html += '</tbody></table>' +
+        '<h3>支出</h3>' +
+        '<table><thead><tr><th>日期</th><th>项目</th><th>金额 (RM)</th></tr></thead><tbody>';
+      expenseItems.forEach(function(f) {
+        html += '<tr><td>' + f.date + '</td><td>' + f.desc + '</td><td>' + f.amount.toFixed(2) + '</td></tr>';
+      });
+      if (expenseItems.length === 0) html += '<tr><td colspan="3">暂无支出记录</td></tr>';
+      html += '</tbody></table>' +
+        '<p style="text-align:center;margin-top:30px;font-size:12px;color:#666;">生成于 ' + new Date().toLocaleString() + '</p></body></html>';
+
+      var pw = window.open('', '_blank');
+      pw.document.write(html);
+      pw.document.close();
+      pw.onload = function() { pw.print(); };
+    }
+  </script>
+</body>
+</html>

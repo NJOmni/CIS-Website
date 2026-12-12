@@ -78,6 +78,153 @@ body.lang-dark .hint {
   color: var(--mut);
 }
 
+/* ===== Comprehensive Dark Mode Overrides ===== */
+/* Override inline hardcoded colors in app.html */
+
+body.lang-dark {
+  background: var(--bg) !important;
+}
+
+body.lang-dark .topbar {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+body.lang-dark .topbar .btn-outline {
+  background: rgba(255,255,255,0.1) !important;
+  border-color: rgba(255,255,255,0.3) !important;
+  color: #fff !important;
+}
+
+body.lang-dark .topbar .btn-outline:hover {
+  background: rgba(255,255,255,0.2) !important;
+}
+
+body.lang-dark .content-card,
+body.lang-dark .dash-card,
+body.lang-dark .login-card,
+body.lang-dark table,
+body.lang-dark th,
+body.lang-dark td {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+body.lang-dark .section-title {
+  color: var(--primary) !important;
+  border-bottom-color: var(--accent) !important;
+}
+
+body.lang-dark .page-title {
+  color: var(--primary) !important;
+}
+
+/* Announcement cards */
+body.lang-dark #announcementsList > div {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-left-color: #3498db !important;
+}
+
+body.lang-dark #announcementsList div > div > div:first-child {
+  color: var(--mut) !important;
+}
+
+body.lang-dark #announcementsList h4 {
+  color: var(--ink) !important;
+}
+
+body.lang-dark #announcementsList p {
+  color: var(--mut) !important;
+}
+
+/* Form inputs and textareas in dark mode */
+body.lang-dark input,
+body.lang-dark textarea,
+body.lang-dark select {
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+body.lang-dark input::placeholder,
+body.lang-dark textarea::placeholder {
+  color: var(--mut) !important;
+}
+
+/* Buttons */
+body.lang-dark .btn-primary {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+body.lang-dark .btn-primary:hover {
+  background: #1a2a35 !important;
+}
+
+body.lang-dark .btn-outline {
+  background: transparent !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+body.lang-dark .btn-outline:hover {
+  background: #3a3a5a !important;
+}
+
+/* Table headers */
+body.lang-dark th {
+  background: #3a3a5a !important;
+  color: var(--mut) !important;
+}
+
+body.lang-dark tr:hover {
+  background: #3a3a5a !important;
+}
+
+/* Score badges dark mode */
+body.lang-dark .score-badge.score-fail {
+  background: #c0392b !important;
+}
+body.lang-dark .score-badge.score-pass {
+  background: #000000 !important;
+  color: #fff !important;
+}
+body.lang-dark .score-badge.score-good {
+  background: #27ae60 !important;
+}
+
+/* Role badges */
+body.lang-dark .role-member { background: #1b4332 !important; color: #d4edda !important; }
+body.lang-dark .role-academic { background: #1b4332 !important; color: #d4edda !important; }
+body.lang-dark .role-admin { background: #4a3a00 !important; color: #fff3cd !important; }
+body.lang-dark .role-leader { background: #1f4e68 !important; color: #d1ecf1 !important; }
+body.lang-dark .role-consultant { background: #4a2c6a !important; color: #e8daef !important; }
+body.lang-dark .role-server { background: #7a1f1f !important; color: #f5b7b1 !important; }
+
+/* Footer */
+body.lang-dark footer {
+  border-top-color: var(--line) !important;
+  color: var(--mut) !important;
+}
+
+/* Watermark opacity in dark mode */
+body.lang-dark::before {
+  opacity: 0.05 !important;
+}
+
+/* Error messages */
+body.lang-dark .error-msg {
+  background: #4a1a1a !important;
+  color: #f2a39a !important;
+}
+
+/* Section title border */
+body.lang-dark .section-title {
+  border-bottom-color: var(--accent) !important;
+}
+
 /* Watermark logo behind main screen */
 body::before {
   content: "";
@@ -291,6 +438,7 @@ body {
   font-size: 1.75rem;
   margin-bottom: 24px;
   color: var(--primary);
+  display: none;
 }
 
 .page-title .cn { color: var(--accent); }
@@ -328,7 +476,14 @@ body {
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--ink);
-  margin-bottom: 6px;
+  text-align: center;
+}
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .dash-desc {
@@ -353,8 +508,10 @@ body {
   border-bottom: 2px solid var(--accent);
   padding-bottom: 10px;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
+  text-align: center;
+  gap: 10px;
 }
 
 /* ===== Tables ===== */
@@ -407,18 +564,85 @@ tr:hover {
 .role-consultant { background: #e8daef; color: #6c3483; }
 .role-server { background: #f5b7b1; color: #922b21; }
 
+/* My Record cards */
+.record-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  color: var(--ink);
+  text-align: center;
+}
+body.lang-dark .record-card {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
 /* Score badges */
 .score-badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 12px;
   font-size: 0.85rem;
   font-weight: 600;
   color: #fff;
+  min-width: 110px;
+  text-align: center;
 }
 .score-badge.score-fail { background: var(--score-fail); }
 .score-badge.score-pass { background: var(--score-pass); color: #000; }
 .score-badge.score-good { background: var(--score-good); }
+
+/* Finance report alignment */
+.fin-amount { text-align: right; white-space: nowrap; }
+.fin-type { text-align: center; }
+
+/* Finance report table */
+#financeReportContent table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+#financeReportContent th, #financeReportContent td {
+  border: 1px solid var(--line);
+  padding: 8px;
+  text-align: left;
+}
+#financeReportContent th {
+  background: #f8f9fa;
+  font-weight: 600;
+  color: var(--mut);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+#financeReportContent td {
+  background: var(--card);
+  color: var(--ink);
+}
+#financeReportContent tr:hover {
+  background: #f8f9fa;
+}
+
+/* Finance report dark mode */
+body.lang-dark #financeReportContent table {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+body.lang-dark #financeReportContent th {
+  background: #3a3a5a !important;
+  color: var(--mut) !important;
+}
+body.lang-dark #financeReportContent td {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+body.lang-dark #financeReportContent tr:hover {
+  background: #3a3a5a !important;
+}
 
 /* ===== Language-only content ===== */
 .cn-only, .en-only {

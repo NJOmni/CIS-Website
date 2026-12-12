@@ -70,11 +70,20 @@
         <span class="cn-only">所有演示账号密码：demo1234</span><br>
         <span class="en-only">All demo accounts password: demo1234</span>
       </div>
+      <div style="margin-top:12px; text-align:center;">
+        <button type="button" class="btn btn-outline" style="width:auto; padding:6px 16px; font-size:0.8rem; background:#fdecea; color:#b3382c; border-color:#b3382c;" onclick="clearLockout()">
+          <span class="cn-only">清除登录记录</span><span class="en-only">Clear Login Records</span>
+        </button>
+      </div>
 
       <div id="demo-list" style="display:none; margin-top:16px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:0.85rem;">
-        <div style="margin-bottom:8px;"><strong>Members (mb prefix):</strong> mb224601, mb224602</div>
-        <div style="margin-bottom:8px;"><strong>Consultant (name initials):</strong> csgta (Gee Tee Aig)</div>
-        <div style="margin-bottom:8px;"><strong>Server Manager:</strong> server</div>
+        <div style="margin-bottom:6px;"><strong>所有账号前缀统一为 mb+学号（密码均为 demo1234）：</strong></div>
+        <div style="margin-bottom:4px;">mb224665 会长 · mb234080 文教副会长 · mb224508 会员副会长 · mb214147 卸任会长</div>
+        <div style="margin-bottom:4px;">mb234046 文书 · mb234273 总务 · mb234029 财政 · mb224417 查账</div>
+        <div style="margin-bottom:4px;">mb254092 公关 · mb224431 文教理事 · mb234141 纪律 · mb224096 会员</div>
+        <div style="margin-bottom:4px;">cswyg 顾问</div>
+        <div style="margin-bottom:4px;"><strong>server</strong> 服务器管理员（保留原有账号）</div>
+        <div style="margin-top:8px;"><span class="cn-only">职位通过系统后台存储，可在“文教组与账号”页面由管理员修改</span><span class="en-only">Roles are stored in system backend, editable by admins in "Edu Groups & Accounts"</span></div>
       </div>
     </div>
   </div>
@@ -82,11 +91,22 @@
   <script>
     // Demo accounts database (client-side only, for prototype)
     const DEMO_ACCOUNTS = {
-      'mb224601': { pw: 'demo1234', role: 'member', name: 'Alex Rivera', cls: '2A' },
-      'mb224602': { pw: 'demo1234', role: 'member', name: 'Sam Chen', cls: '1B' },
-      'mb224603': { pw: 'demo1234', role: 'member', name: 'Jamie Lee', cls: '3A' },
-      'csgta': { pw: 'demo1234', role: 'consultant', name: 'Gee Tee Aig', cls: 'N/A', pos: 'Consultant' },
-      'server': { pw: 'demo1234', role: 'server', name: 'System Admin', cls: 'N/A', pos: 'Server Manager' }
+      // 所有账号前缀统一为 mb+学号，职位通过 cis_member_roles 单独存储
+      'mb224665': { pw: 'demo1234', role: 'member', name: '陈则希', cls: '高二理2' },
+      'mb234080': { pw: 'demo1234', role: 'member', name: '何嘉乐', cls: '高一理2' },
+      'mb224508': { pw: 'demo1234', role: 'member', name: '温斯涵', cls: '高二理4' },
+      'mb214147': { pw: 'demo1234', role: 'member', name: '吴奕忠', cls: '高三理3' },
+      'mb234046': { pw: 'demo1234', role: 'member', name: '魏渤轩', cls: '高一理1' },
+      'mb234273': { pw: 'demo1234', role: 'member', name: '柯荣威', cls: '高一文商3' },
+      'mb234029': { pw: 'demo1234', role: 'member', name: '陈宇浩', cls: '高一理3' },
+      'mb224417': { pw: 'demo1234', role: 'member', name: '钟瑞源', cls: '高二理2' },
+      'mb254092': { pw: 'demo1234', role: 'member', name: '周子权', cls: '初二2' },
+      'mb224431': { pw: 'demo1234', role: 'member', name: '翁颖川', cls: '高二文商9' },
+      'mb234141': { pw: 'demo1234', role: 'member', name: '陈志远', cls: '高一理1' },
+      'mb224096': { pw: 'demo1234', role: 'member', name: '陈梓叙', cls: '高二理2' },
+      'cswyg': { pw: 'demo1234', role: 'member', name: '魏于广', cls: 'N/A', pos: '顾问' },
+      // 服务器管理员（保留原有 server 账号）
+      'server': { pw: 'demo1234', role: 'member', name: '系统管理员', cls: 'N/A', pos: '服务器管理员' }
     };
 
     let currentLang = 'zh';
@@ -152,6 +172,18 @@
       list.style.display = list.style.display === 'block' ? 'none' : 'block';
     }
 
+    function clearLockout() {
+      localStorage.removeItem('cis_lockout');
+      localStorage.removeItem('cis_user');
+      localStorage.removeItem('cis_lang');
+      document.getElementById('lockout-box').style.display = 'none';
+      document.getElementById('lockout-box').style.display = 'none';
+      document.getElementById('error-box').style.display = 'none';
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('submitBtn').disabled = false;
+      alert(currentLang === 'zh' ? '登录记录已清除，请重新登录。' : 'Login records cleared. Please login again.');
+    }
+
     // Check lockout on page load
     if (!checkLockout()) {
       document.getElementById('loginForm').addEventListener('submit', function(e) {
@@ -177,11 +209,38 @@
         // Successful login - reset attempts
         saveLockoutData({ attempts: 0, lockUntil: 0 });
 
+        // 从 cis_member_roles 中读取真实系统角色（如 president、treasurer 等）
+        var realRole = acc.role;
+        var realPos = acc.pos || '';
+        try {
+          var memberRoles = JSON.parse(localStorage.getItem('cis_member_roles') || '{}');
+          if (memberRoles[id]) {
+            realRole = memberRoles[id];
+            // 根据系统角色映射中文职位显示
+            var rolePosMap = {
+              'president': '会长',
+              'vicePresident': '文教副会长',
+              'memberVP': '会员副会长',
+              'pastPresident': '卸任会长',
+              'secretary': '文书',
+              'generalAffairs': '总务',
+              'treasurer': '财政',
+              'auditor': '查账',
+              'publicRelations': '公关',
+              'educationAll': '文教理事',
+              'discipline': '纪律',
+              'consultant': '顾问',
+              'server': '服务器管理员',
+              'member': '会员'
+            };
+            realPos = rolePosMap[realRole] || acc.pos || '';
+          }
+        } catch(e) {}
         localStorage.setItem('cis_user', JSON.stringify({
           id: id,
           name: acc.name,
-          role: acc.role,
-          pos: acc.pos || '',
+          role: realRole,
+          pos: realPos,
           cls: acc.cls || ''
         }));
 

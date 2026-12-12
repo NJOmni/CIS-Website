@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>缺席总结 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('absence.html'); loadAbsenceSummary();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">缺席总结</span><span class="en-only">Absence Summary</span>
+      </div>
+      <section id="absenceSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">缺席总结</span><span class="en-only">Absence Summary</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="absenceContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 缺席总结 =====
+    function loadAbsenceSummary() {
+      var members = lsGet('cis_members', []);
+      var attendance = lsGet('cis_attendance', []);
+      var isLeader = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+      if (!isLeader) {
+        $id('absenceContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有缺席总结权限</span><span class="en-only">You do not have absence summary permission</span></div>';
+        return;
+      }
+      var summary = {};
+      members.forEach(function(m) {
+        summary[m.id] = { name: m.name, sid: m.sid, absent: 0, present: 0 };
+      });
+      attendance.forEach(function(a) {
+        (a.records || []).forEach(function(r) {
+          if (summary[r.memberId]) {
+            if (r.status === 'absent') summary[r.memberId].absent++;
+            else if (r.status === 'present') summary[r.memberId].present++;
+          }
+        });
+      });
+      var html = '<h3><span class="cn-only">缺席总结</span><span class="en-only">Absence Summary</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>出席</th><th>缺席</th><th>操作</th></tr></thead><tbody>';
+      members.forEach(function(m) {
+        var s = summary[m.id];
+        var remindBtn = '<button class="btn btn-outline" style="padding:4px 10px;font-size:0.85rem;" onclick="sendReminder(\'' + m.id + '\')"><span class="cn-only">发送提醒</span><span class="en-only">Send Reminder</span></button>';
+        html += '<tr><td>' + s.name + '</td><td>' + s.sid + '</td><td>' + s.present + '</td><td>' + s.absent + '</td><td>' + remindBtn + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      $id('absenceContent').innerHTML = html;
+    }
+
+    function sendReminder(memberId) {
+      var members = lsGet('cis_members', []);
+      var m = members.find(function(x) { return x.id === memberId; });
+      addLog('缺席提醒', m ? m.name : memberId);
+      alert('已向 ' + (m ? m.name : memberId) + ' 发送缺席提醒');
+    }
+  </script>
+</body>
+</html>

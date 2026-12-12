@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的设备 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('devices.html'); loadDevices();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">我的设备</span><span class="en-only">My Devices</span>
+      </div>
+      <section id="devicesSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">我的设备</span><span class="en-only">My Devices</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="devicesContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 我的设备 =====
+    function loadDevices() {
+      var devices = lsGet('cis_devices', []);
+      $id('devicesContent').innerHTML = '<table><thead><tr><th><span class="cn-only">设备</span><span class="en-only">Device</span></th><th><span class="cn-only">浏览器</span><span class="en-only">Browser/OS</span></th><th><span class="cn-only">最后登入</span><span class="en-only">Last Login</span></th><th><span class="cn-only">操作</span><span class="en-only">Sign Out</span></th></tr></thead><tbody>' +
+        devices.map(function(d) {
+          return '<tr><td>' + d.device + '</td><td>' + d.browser + '</td><td>' + d.time + '</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="removeDevice(\'' + d.id + '\')"><span class="cn-only">登出</span><span class="en-only">Sign Out</span></button></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    function removeDevice(id) {
+      var devices = lsGet('cis_devices', []);
+      devices = devices.filter(function(d) { return d.id !== id; });
+      lsSet('cis_devices', devices);
+      loadDevices();
+    }
+  </script>
+</body>
+</html>

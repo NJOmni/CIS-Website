@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>点名 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('attendance.html'); loadMarkAttendance();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">点名</span><span class="en-only">Mark Attendance</span>
+      </div>
+      <section id="markAttendanceSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">点名</span><span class="en-only">Mark Attendance</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="markAttendanceContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 点名 =====
+    function loadMarkAttendance() {
+      var members = lsGet('cis_members', []);
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll', 'secretary', 'generalAffairs', 'publicRelations', 'discipline'].includes(currentUser.role);
+      if (!isTeacher) {
+        $id('markAttendanceContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">您没有点名权限</span><span class="en-only">You do not have attendance permission</span></div>';
+        return;
+      }
+      var today = new Date().toLocaleDateString('zh-CN');
+      var html = '<h3><span class="cn-only">今日点名</span><span class="en-only">Mark Attendance</span></h3>' +
+        '<div style="font-size:0.85rem;color:#5a6963;margin-bottom:12px;">' + today + '</div>' +
+        members.map(function(m) {
+          return '<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee;">' +
+            '<span>' + m.name + ' (' + m.sid + ')</span>' +
+            '<span>' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;margin-right:4px;" onclick="markAtt(\'' + m.id + '\', \'present\')"><span class="cn-only">出席</span><span class="en-only">Present</span></button> ' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="markAtt(\'' + m.id + '\', \'absent\')"><span class="cn-only">缺席</span><span class="en-only">Absent</span></button>' +
+            '</span>' +
+            '</div>';
+        }).join('');
+      $id('markAttendanceContent').innerHTML = html;
+    }
+
+    function markAtt(memberId, status) {
+      var attendance = lsGet('cis_attendance', []);
+      var today = new Date().toLocaleDateString('zh-CN');
+      var rec = attendance.find(function(a) { return a.date === today; });
+      if (!rec) {
+        rec = { date: today, meeting: '社团会议', records: [] };
+        attendance.push(rec);
+      }
+      var existing = rec.records.find(function(r) { return r.memberId === memberId; });
+      if (existing) existing.status = status; else rec.records.push({ memberId: memberId, status: status });
+      lsSet('cis_attendance', attendance);
+      addLog('点名', memberId + ':' + status);
+      alert('已标记：' + status);
+      loadMarkAttendance();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文教组与账号 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('eduGroup.html'); loadEduGroup();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">文教组与账号</span><span class="en-only">Edu Groups & Accounts</span>
+      </div>
+      <section id="eduGroupSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">文教组与账号</span><span class="en-only">Edu Groups & Accounts</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="eduGroupContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 文教组与账号 =====
+    function loadEduGroup() {
+      var members = lsGet('cis_members', []);
+      var canChangeRole = ['server', 'president', 'consultant'].includes(currentUser.role);
+      var roleList = [
+        { key: 'member', cn: '会员', en: 'Member' },
+        { key: 'secretary', cn: '文书', en: 'Secretary' },
+        { key: 'generalAffairs', cn: '总务', en: 'General Affairs' },
+        { key: 'treasurer', cn: '财政', en: 'Treasurer' },
+        { key: 'auditor', cn: '查账', en: 'Auditor' },
+        { key: 'publicRelations', cn: '公关', en: 'Public Relations' },
+        { key: 'discipline', cn: '纪律', en: 'Discipline' },
+        { key: 'educationAll', cn: '文教理事', en: 'Education Officer' },
+        { key: 'vicePresident', cn: '副会长', en: 'Vice President' },
+        { key: 'president', cn: '会长', en: 'President' },
+        { key: 'pastPresident', cn: '卸任会长', en: 'Past President' },
+        { key: 'consultant', cn: '顾问', en: 'Consultant' },
+        { key: 'server', cn: '服务器管理员', en: 'Server Manager' }
+      ];
+
+      var html = '<h3><span class="cn-only">文教组与账号</span><span class="en-only">Education Groups & Accounts</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>组别</th><th>职位</th><th>账号等级</th>' + (canChangeRole ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+      members.forEach(function(m) {
+        var currentRole = getRoleById(m.id);
+        var roleLabel = ROLE_LABELS[currentRole] ? (currentLang === 'zh' ? ROLE_LABELS[currentRole].cn : ROLE_LABELS[currentRole].en) : currentRole;
+        var roleSelect = '';
+        if (canChangeRole) {
+          roleSelect = '<select id="roleSel_' + m.id + '" style="padding:4px;font-size:0.8rem;">' +
+            roleList.map(function(r) {
+              return '<option value="' + r.key + '" ' + (currentRole === r.key ? 'selected' : '') + '>' + (currentLang === 'zh' ? r.cn : r.en) + '</option>';
+            }).join('') +
+            '</select> ' +
+            '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="changeMemberRole(\'' + m.id + '\')"><span class="cn-only">保存</span><span class="en-only">Save</span></button>';
+        }
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + m.group + '</td><td>' + roleLabel + '</td><td>' + roleLabel + (canChangeRole ? '<br>' + roleSelect : '') + '</td>' + (canChangeRole ? '<td></td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('eduGroupContent').innerHTML = html;
+    }
+
+    function changeMemberRole(memberId) {
+      var select = $id('roleSel_' + memberId);
+      if (!select) return;
+      var newRole = select.value;
+      var manualRoles = {};
+      try { manualRoles = JSON.parse(localStorage.getItem('cis_member_roles') || '{}'); } catch(e) {}
+      manualRoles[memberId] = newRole;
+      localStorage.setItem('cis_member_roles', JSON.stringify(manualRoles));
+      var members = lsGet('cis_members', []);
+      var m = members.find(function(x) { return x.id === memberId; });
+      addLog('修改账号等级', m ? m.name + ' (' + m.sid + ')' : memberId + ' -> ' + newRole);
+      alert(currentLang === 'zh' ? '账号等级已更新为：' + newRole : 'Account role updated to: ' + newRole);
+      loadEduGroup();
+    }
+  </script>
+</body>
+</html>

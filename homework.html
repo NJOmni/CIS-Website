@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('homework.html'); loadHomework();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">作业</span><span class="en-only">Homework</span>
+      </div>
+      <section id="homeworkSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">作业</span><span class="en-only">Homework</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="homeworkContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 作业 =====
+    function loadHomework() {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var userId = currentUser.id;
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+
+      if (isTeacher) {
+        var html = '<h3><span class="cn-only">发布作业</span><span class="en-only">Publish Homework</span></h3>' +
+          '<form onsubmit="publishHomework(); return false;" style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">' +
+          '<input type="text" id="newHwTitle" placeholder="作业标题" style="padding:8px;flex:1;min-width:160px;">' +
+          '<input type="date" id="newHwDeadline" style="padding:8px;">' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">发布</span><span class="en-only">Publish</span></button>' +
+          '</form>' +
+          '<h3><span class="cn-only">已发布作业</span><span class="en-only">Published Homework</span></h3>';
+        homework.forEach(function(hw) {
+          var subs = submissions.filter(function(s) { return s.homeworkId === hw.id; });
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            '<p>提交人数：' + subs.length + '</p>' +
+            '<button class="btn btn-outline" onclick="viewHomeworkSubmissions(' + hw.id + ')"><span class="cn-only">查看提交</span><span class="en-only">View Submissions</span></button>' +
+            '</div>';
+        });
+        html += homework.length === 0 ? '<p>暂无作业</p>' : '';
+        $id('homeworkContent').innerHTML = html;
+      } else {
+        var html = '<h3><span class="cn-only">我的作业</span><span class="en-only">My Homework</span></h3>';
+        homework.forEach(function(hw) {
+          var mySub = submissions.find(function(s) { return s.homeworkId === hw.id && s.studentId === userId; });
+          html += '<div style="border:1px solid #ddd;padding:12px;margin-bottom:10px;border-radius:8px;">' +
+            '<strong>' + hw.title + '</strong> (截止：' + hw.deadline + ')' +
+            (mySub ? '<p><span class="cn-only">已提交档案：</span><span class="en-only">Submitted File:</span> ' + (mySub.fileName || '无') + ' (' + ((mySub.fileSize && mySub.fileSize > 0) ? mySub.fileSize : 0) + ' KB)</p>' :
+              '<form onsubmit="submitHomeworkFile(' + hw.id + '); return false;" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+              '<label style="margin:0;"><span class="cn-only">选择档案/截图：</span><span class="en-only">Select File / Screenshot:</span></label>' +
+              '<input type="file" id="hwFile_' + hw.id + '" style="display:none;" onchange="updateFileName(' + hw.id + ', this)">' +
+              '<button type="button" class="btn btn-outline" style="padding:6px 12px;" onclick="document.getElementById(\'hwFile_' + hw.id + '\').click()"><span class="cn-only">选择档案</span><span class="en-only">Choose File</span></button>' +
+              '<span id="hwFileName_' + hw.id + '" style="margin-left:8px;font-size:0.85rem;color:var(--mut);"><span class="cn-only">没有选择档案</span><span class="en-only">No file chosen</span></span>' +
+              '<button type="submit" class="btn btn-primary" style="padding:8px 16px;"><span class="cn-only">提交</span><span class="en-only">Submit</span></button>' +
+              '</form>') +
+            '</div>';
+        });
+        html += homework.length === 0 ? '<p>暂无作业</p>' : '';
+        $id('homeworkContent').innerHTML = html;
+      }
+    }
+
+    function updateFileName(hwId, input) {
+      if (input.files && input.files.length > 0) {
+        document.getElementById('hwFileName_' + hwId).innerHTML = input.files[0].name;
+      } else {
+        document.getElementById('hwFileName_' + hwId).innerHTML = '<span class="cn-only">没有选择档案</span><span class="en-only">No file chosen</span>';
+      }
+    }
+
+    function submitHomeworkFile(hwId) {
+      var input = $id('hwFile_' + hwId);
+      if (!input.files || input.files.length === 0) return alert(currentLang === 'zh' ? '请选择要提交的档案或截图' : 'Please select a file or screenshot to submit.');
+      var file = input.files[0];
+      var maxSize = 20 * 1024 * 1024;
+      if (file.size > maxSize) return alert(currentLang === 'zh' ? '文件过大，最大支持20MB' : 'File too large, max 20MB.');
+      var submissions = lsGet('cis_homework_submissions', []);
+      submissions = submissions.filter(function(s) { return !(s.homeworkId === hwId && s.studentId === currentUser.id); });
+      submissions.push({
+        id: Date.now(),
+        homeworkId: hwId,
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        fileName: file.name,
+        fileSize: (file.size / 1024).toFixed(1),
+        submittedAt: new Date().toISOString(),
+        graded: false
+      });
+      lsSet('cis_homework_submissions', submissions);
+      addLog('提交作业档案', 'HW:' + hwId + ' File:' + file.name);
+      input.value = '';
+      document.getElementById('hwFileName_' + hwId).innerHTML = '<span class="cn-only">没有选择档案</span><span class="en-only">No file chosen</span>';
+      loadHomework();
+    }
+
+    function publishHomework() {
+      var title = $id('newHwTitle').value;
+      var deadline = $id('newHwDeadline').value;
+      if (!title || !deadline) return alert('请填写标题和截止日期');
+      var homework = lsGet('cis_homework', []);
+      homework.push({ id: Date.now(), title: title, deadline: deadline, publishedBy: currentUser.name });
+      lsSet('cis_homework', homework);
+      addLog('发布作业', title);
+      loadHomework();
+    }
+
+    function viewHomeworkSubmissions(hwId) {
+      var homework = lsGet('cis_homework', []);
+      var submissions = lsGet('cis_homework_submissions', []);
+      var hw = homework.find(function(h) { return h.id === hwId; });
+      var hwSubs = submissions.filter(function(s) { return s.homeworkId === hwId; });
+      alert(hw.title + '\n\n' + hwSubs.map(function(s) { return s.studentName + ': ' + (s.fileName || '无') + ' (' + ((s.fileSize && s.fileSize > 0) ? s.fileSize : 0) + ' KB)'; }).join('\n') || '暂无提交');
+    }
+  </script>
+</body>
+</html>

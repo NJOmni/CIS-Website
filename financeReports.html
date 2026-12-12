@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>财政报告管理 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('financeReports.html'); loadFinanceReports();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">财政报告管理</span><span class="en-only">Finance Reports</span>
+      </div>
+      <section id="financeReportsSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">财政报告管理</span><span class="en-only">Finance Reports</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="financeReportsContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 财政报告管理 =====
+    function loadFinanceReports() {
+      var reports = lsGet('cis_finance_reports', {});
+      var finance = lsGet('cis_finance', []);
+      var canManage = ['treasurer', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server', 'auditor'].includes(currentUser.role);
+
+      var html = '<h3 style="text-align:center;"><span class="cn-only">财政报告管理</span><span class="en-only">Finance Reports</span></h3>';
+      html += '<table style="width:100%;margin-top:8px;"><thead><tr>' +
+        '<th style="text-align:left;"><span class="cn-only">报告期</span><span class="en-only">Period</span></th>' +
+        '<th style="text-align:left;"><span class="cn-only">类型</span><span class="en-only">Type</span></th>' +
+        '<th style="text-align:center;"><span class="cn-only">状态</span><span class="en-only">Status</span></th>' +
+        '<th style="text-align:center;"><span class="cn-only">查账确认</span><span class="en-only">Auditor</span></th>' +
+        '<th style="text-align:center;"><span class="cn-only">顾问确认</span><span class="en-only">Advisor</span></th>' +
+        (canManage ? '<th style="text-align:center;"><span class="cn-only">操作</span><span class="en-only">Action</span></th>' : '') +
+        '</tr></thead><tbody>';
+
+      var reportTypes = { 'monthly': '<span class="cn-only">月度</span><span class="en-only">Monthly</span>', 'quarterly': '<span class="cn-only">季度</span><span class="en-only">Quarterly</span>', 'yearly': '<span class="cn-only">年度</span><span class="en-only">Yearly</span>' };
+
+      Object.values(reports).forEach(function(r) {
+        var statusBadge = r.locked ? '<span style="color:#c0392b;font-weight:bold;"><span class="cn-only">已锁定</span><span class="en-only">Locked</span></span>' : '<span style="color:#27ae60;"><span class="cn-only">可编辑</span><span class="en-only">Editable</span></span>';
+        var auditorBadge = r.confirmAuditor ? '<span style="color:#27ae60;"><span class="cn-only">已确认</span><span class="en-only">Confirmed</span></span>' : '<span style="color:#c0392b;"><span class="cn-only">待确认</span><span class="en-only">Pending</span></span>';
+        var advisorBadge = r.confirmAdvisor ? '<span style="color:#27ae60;"><span class="cn-only">已确认</span><span class="en-only">Confirmed</span></span>' : '<span style="color:#c0392b;"><span class="cn-only">待确认</span><span class="en-only">Pending</span></span>';
+        var btn = '';
+        if (canManage && !r.locked) {
+          btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="closeFinanceReport(\'' + r.id + '\')"><span class="cn-only">完成报告</span><span class="en-only">Close Report</span></button>';
+        } else if (canManage && r.locked) {
+          btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;color:#c0392b;border-color:#c0392b;" onclick="unlockFinanceReport(\'' + r.id + '\')"><span class="cn-only">解锁并填原因</span><span class="en-only">Unlock with Reason</span></button>';
+        }
+        html += '<tr>' +
+          '<td style="text-align:left;">' + r.period + '</td>' +
+          '<td style="text-align:left;">' + (reportTypes[r.type] || r.type) + '</td>' +
+          '<td style="text-align:center;">' + statusBadge + '</td>' +
+          '<td style="text-align:center;">' + auditorBadge + '</td>' +
+          '<td style="text-align:center;">' + advisorBadge + '</td>' +
+          (canManage ? '<td style="text-align:center;">' + btn + '</td>' : '') +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('financeReportsContent').innerHTML = html;
+    }
+
+    function closeFinanceReport(reportId) {
+      var reason = currentLang === 'zh' ? prompt('完成本月财政报告后不能再录入收支，确定完成？') : 'Close this finance report? No more entries after closing.';
+      if (reason === null || reason.trim() === '') return;
+      var reports = lsGet('cis_finance_reports', {});
+      var r = reports[reportId];
+      if (r) {
+        r.locked = 1;
+        r.lockedReason = reason;
+        r.status = 'closed';
+        lsSet('cis_finance_reports', reports);
+        addLog('完成财政报告', 'Report:' + r.period + ' Type:' + r.type + ' Reason:' + reason);
+        alert(currentLang === 'zh' ? '报告已完成并锁定' : 'Report closed and locked.');
+        loadFinanceReports();
+      }
+    }
+
+    function unlockFinanceReport(reportId) {
+      var reason = currentLang === 'zh' ? prompt('请输入解锁原因：') : 'Enter unlock reason:';
+      if (reason === null || reason.trim() === '') return;
+      var reports = lsGet('cis_finance_reports', {});
+      var r = reports[reportId];
+      if (r) {
+        r.locked = 0;
+        r.lockedReason = reason;
+        r.status = 'open';
+        r.confirmAuditor = 0;
+        r.confirmAdvisor = 0;
+        lsSet('cis_finance_reports', reports);
+        addLog('解锁财政报告', 'Report:' + r.period + ' Type:' + r.type + ' Reason:' + reason);
+        alert(currentLang === 'zh' ? '报告已解锁，确认状态已重置' : 'Report unlocked, confirmations reset.');
+        loadFinanceReports();
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会员名单 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('roster.html'); loadRoster();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">会员/各组名单</span><span class="en-only">Member Roster</span>
+      </div>
+      <section id="rosterSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">会员/各组名单</span><span class="en-only">Member Roster</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="rosterContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 名单 =====
+    function loadRoster() {
+      var members = lsGet('cis_members', []);
+      var groups = [
+        { value: 'all', cn: '全部', en: 'All' },
+        { value: '文教组 A', cn: '文教组 A', en: 'Team A' },
+        { value: '文教组 B', cn: '文教组 B', en: 'Team B' },
+        { value: '文教组 C', cn: '文教组 C', en: 'Team C' },
+        { value: '文教组 D', cn: '文教组 D', en: 'Team D' },
+        { value: '文教组 E', cn: '文教组 E', en: 'Team E' }
+      ];
+      var groupFilter = $id('rosterGroupFilter') ? $id('rosterGroupFilter').value : 'all';
+      var filtered = groupFilter === 'all' ? members : members.filter(function(m) { return m.group === groupFilter; });
+
+      var filterHtml = '<label style="margin-right:8px;"><span class="cn-only">按组筛选：</span><span class="en-only">Filter by group:</span></label>' +
+        '<select id="rosterGroupFilter" onchange="loadRoster()" style="padding:6px;">' +
+        groups.map(function(g) {
+          return '<option value="' + g.value + '" ' + (groupFilter === g.value ? 'selected' : '') + '><span class="cn-only">' + g.cn + '</span><span class="en-only">' + g.en + '</span></option>';
+        }).join('') +
+        '</select>';
+
+      $id('rosterContent').innerHTML = filterHtml +
+        '<table style="margin-top:12px;"><thead><tr><th><span class="cn-only">姓名</span><span class="en-only">Name</span></th><th><span class="cn-only">学号</span><span class="en-only">Student ID</span></th><th><span class="cn-only">班级</span><span class="en-only">Class</span></th><th><span class="cn-only">组别</span><span class="en-only">Group</span></th><th><span class="cn-only">职位</span><span class="en-only">Position</span></th></tr></thead><tbody>' +
+        filtered.map(function(m) {
+          return '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + m.className + '</td><td>' + m.group + '</td><td>' + m.position + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+  </script>
+</body>
+</html>

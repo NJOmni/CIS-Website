@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文件 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('file.html'); loadFile();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">文件</span><span class="en-only">Files</span>
+      </div>
+      <section id="fileSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">文件</span><span class="en-only">Files</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="fileContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 文件 =====
+    function loadFile() {
+      var files = lsGet('cis_files', []);
+      var html = '<h3><span class="cn-only">文件管理</span><span class="en-only">File Management</span></h3>';
+      if (files.length === 0) html += '<p>暂无文件</p>';
+      else {
+        html += '<table><thead><tr><th>文件名</th><th>大小</th><th>上传人</th><th>上传时间</th><th>操作</th></tr></thead><tbody>';
+        files.forEach(function(f) {
+          html += '<tr><td>' + f.name + '</td><td>' + f.size + '</td><td>' + f.uploader + '</td><td>' + f.time + '</td><td><button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="downloadFile(\'' + f.id + '\')"><span class="cn-only">下载</span><span class="en-only">Download</span></button></td></tr>';
+        });
+        html += '</tbody></table>';
+      }
+      html += '<div style="margin-top:20px;"><form onsubmit="uploadFile(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<input type="file" id="fileInput" style="padding:8px;flex:1;min-width:200px;">' +
+        '<button type="submit" class="btn btn-primary"><span class="cn-only">上传</span><span class="en-only">Upload</span></button>' +
+        '</form></div>';
+      $id('fileContent').innerHTML = html;
+    }
+
+    function uploadFile() {
+      var input = $id('fileInput');
+      if (!input.files || input.files.length === 0) return alert('请选择文件');
+      var file = input.files[0];
+      var files = lsGet('cis_files', []);
+      files.push({ id: Date.now(), name: file.name, size: (file.size/1024).toFixed(1) + ' KB', uploader: currentUser.name, time: new Date().toLocaleString('zh-CN') });
+      lsSet('cis_files', files);
+      addLog('上传文件', file.name);
+      input.value = '';
+      loadFile();
+    }
+
+    function downloadFile(id) {
+      alert('下载功能演示：实际文件下载需后端支持');
+    }
+  </script>
+</body>
+</html>

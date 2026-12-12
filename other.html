@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>其他 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('other.html'); loadOther();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">其他</span><span class="en-only">Others</span>
+      </div>
+      <section id="otherSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">其他</span><span class="en-only">Others</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="otherContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 其他 =====
+    function loadOther() {
+      var isServer = currentUser.role === 'server';
+      var resetBtn = isServer ?
+        '<button class="btn btn-primary" style="margin-top:12px;padding:10px 20px;" onclick="resetDemoData()"><span class="cn-only">重置为示例数据</span><span class="en-only">Reset to Demo Data</span></button>' : '';
+      $id('otherContent').innerHTML = '<div style="padding:20px;text-align:center;color:#5a6963;"><span class="cn-only">其他设置页面</span><span class="en-only">Other Settings Page</span><br><span class="cn-only">服务器管理员专用：系统设置与维护</span><span class="en-only">Server Manager: System Settings & Maintenance</span></div>' + resetBtn;
+    }
+
+    function resetDemoData() {
+      if (!confirm(currentLang === 'zh' ? '确定要重置所有示例数据吗？现有数据将被清除。' : 'Reset all demo data? Existing data will be cleared.')) return;
+      localStorage.removeItem('cis_members');
+      localStorage.removeItem('cis_announcements');
+      localStorage.removeItem('cis_homework');
+      localStorage.removeItem('cis_homework_submissions');
+      localStorage.removeItem('cis_grades');
+      localStorage.removeItem('cis_attendance');
+      localStorage.removeItem('cis_fees');
+      localStorage.removeItem('cis_finance');
+      localStorage.removeItem('cis_files');
+      localStorage.removeItem('cis_devices');
+      localStorage.removeItem('cis_logs');
+      localStorage.removeItem('cis_sessions');
+      localStorage.removeItem('cis_finance_reports');
+      localStorage.removeItem('cis_grade_semester');
+      localStorage.removeItem('cis_grade_archive');
+      localStorage.removeItem('cis_finance_confirm');
+      localStorage.removeItem('cis_fee_deadline');
+      localStorage.removeItem('cis_fee_locked');
+      location.reload();
+    }
+  </script>
+</body>
+</html>

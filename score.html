@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成绩 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('score.html'); loadScore();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">成绩</span><span class="en-only">Scores</span>
+      </div>
+      <section id="scoreSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">成绩</span><span class="en-only">Scores</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="scoreContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 成绩 =====
+    function scoreBadge(total) {
+      var cls = '', txt = '';
+      if (total < 20) { cls = 'score-fail'; txt = '<span class="cn-only">不及格</span><span class="en-only">Fail</span>'; }
+      else if (total < 40) { cls = 'score-pass'; txt = '<span class="cn-only">及格</span><span class="en-only">Pass</span>'; }
+      else { cls = 'score-good'; txt = '<span class="cn-only">良好</span><span class="en-only">Good</span>'; }
+      return '<span class="score-badge ' + cls + '">' + total + '/60 ' + txt + '</span>';
+    }
+
+    function loadScore() {
+      var members = lsGet('cis_members', []);
+      var grades = lsGet('cis_grades', {});
+      var isTeacher = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll'].includes(currentUser.role);
+      var canEdit = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'educationAll', 'server'].includes(currentUser.role);
+
+      var html = '<h3><span class="cn-only">成绩单</span><span class="en-only">Score Sheet</span></h3>' +
+        '<table><thead><tr><th>姓名</th><th>学号</th><th>项目1</th><th>项目2</th><th>项目3</th><th>项目4</th><th>项目5</th><th>项目6</th><th>总分</th>' + (canEdit ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+      members.forEach(function(m) {
+        var g = grades[m.id] || [0,0,0,0,0,0];
+        // 清理旧数据：每个项目强制0-10分
+        var cleaned = false;
+        g = g.map(function(v) {
+          var safe = parseInt(v) || 0;
+          if (safe > 10) { safe = 10; cleaned = true; }
+          if (safe < 0) { safe = 0; cleaned = true; }
+          return safe;
+        });
+        if (cleaned) { grades[m.id] = g; lsSet('cis_grades', grades); }
+        var total = g.reduce(function(a,b){return a+b;},0);
+        var inputs = '';
+        if (canEdit) {
+          inputs = g.map(function(v, i) {
+            return '<input type="number" id="score_' + m.id + '_' + i + '" min="0" max="10" value="' + v + '" style="width:40px;" onchange="updateScore(\'' + m.id + '\', ' + i + ', this.value)">';
+          }).join(' ');
+        } else {
+          inputs = g.join(' / ');
+        }
+        html += '<tr><td>' + m.name + '</td><td>' + m.sid + '</td><td>' + inputs + '</td><td>' + scoreBadge(total) + '</td>' + (canEdit ? '<td></td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('scoreContent').innerHTML = html;
+    }
+
+    function updateScore(memberId, itemIndex, value) {
+      var grades = lsGet('cis_grades', {});
+      if (!grades[memberId]) grades[memberId] = [0,0,0,0,0,0];
+      var score = parseInt(value) || 0;
+      if (score < 0) score = 0;
+      if (score > 10) score = 10;
+      grades[memberId][itemIndex] = score;
+      var total = grades[memberId].reduce(function(a,b){return a+b;},0);
+      if (total > 60) {
+        alert(currentLang === 'zh' ? '总分不能超过60分，请检查各项分数。' : 'Total score cannot exceed 60. Please check item scores.');
+        return;
+      }
+      lsSet('cis_grades', grades);
+      addLog('修改成绩', 'Member:' + memberId + ' Item:' + itemIndex + ' Score:' + score);
+      loadScore();
+    }
+  </script>
+</body>
+</html>

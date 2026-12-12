@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>公告 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('announce.html'); loadAnnouncements();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">公告</span><span class="en-only">Announcements</span>
+      </div>
+      <section id="announceSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">公告</span><span class="en-only">Announcements</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="announceForm" style="margin-bottom:20px;"></div>
+        <div id="announcementsList"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 公告功能 =====
+    function loadAnnouncements() {
+      var announcements = lsGet('cis_announcements', []);
+      var isLeader = ['president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+      var canPost = ['secretary', 'generalAffairs', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server'].includes(currentUser.role);
+
+      var html = '';
+      if (canPost) {
+        html += '<div style="margin-bottom:20px;"><h4><span class="cn-only">发布公告</span><span class="en-only">Post Announcement</span></h4>' +
+          '<form onsubmit="publishAnnouncement(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input type="text" id="annTitleCn" placeholder="标题（中）" style="padding:8px;flex:1;min-width:120px;">' +
+          '<input type="text" id="annTitleEn" placeholder="Title (EN)" style="padding:8px;flex:1;min-width:120px;">' +
+          '<textarea id="annBodyCn" placeholder="内容（中）" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<textarea id="annBodyEn" placeholder="Content (EN)" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">发布</span><span class="en-only">Post</span></button>' +
+          '</form></div>';
+      }
+
+      html += '<div id="announcementsList">';
+      announcements.forEach(function(a) {
+        var delBtn = isLeader ? '<button class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;margin-left:8px;" onclick="deleteAnnouncement(' + a.id + ')"><span class="cn-only">撤回</span><span class="en-only">Withdraw</span></button>' : '';
+        html += '<div style="background:#fff;border-left:4px solid #3498db;padding:16px;margin-bottom:16px;border-radius:0 8px 8px 0;box-shadow:0 2px 5px rgba(0,0,0,0.08);display:flex;justify-content:space-between;align-items:flex-start;">' +
+          '<div>' +
+          '<div style="font-size:0.85rem;color:#7f8c8d;margin-bottom:8px;">' + a.date + '</div>' +
+          '<div style="font-size:0.8rem;color:#7f8c8d;margin-bottom:8px;"><span class="cn-only">发布人：</span><span class="en-only">By: </span>' + (a.author||'') + '</div>' +
+          '<h4 style="color:#2c3e50;margin-bottom:8px;"><span class="cn-only">' + (a.title.cn||'') + '</span><span class="en-only">' + (a.title.en||'') + '</span></h4>' +
+          '<p style="color:#555;margin:0;"><span class="cn-only">' + (a.body.cn||'') + '</span><span class="en-only">' + (a.body.en||'') + '</span></p>' +
+          '</div>' +
+          '<div style="margin-left:12px;">' + delBtn + '</div>' +
+          '</div>';
+      });
+      html += '</div>';
+      $id('announcementsList').innerHTML = html;
+      $id('announceForm').innerHTML = canPost ? '' : '';
+      if (canPost) {
+        $id('announceForm').innerHTML = '<h4><span class="cn-only">发布公告</span><span class="en-only">Post Announcement</span></h4>' +
+          '<form onsubmit="publishAnnouncement(); return false;" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input type="text" id="annTitleCn" placeholder="标题（中）" style="padding:8px;flex:1;min-width:120px;">' +
+          '<input type="text" id="annTitleEn" placeholder="Title (EN)" style="padding:8px;flex:1;min-width:120px;">' +
+          '<textarea id="annBodyCn" placeholder="内容（中）" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<textarea id="annBodyEn" placeholder="Content (EN)" style="padding:8px;flex:1;min-width:150px;height:60px;"></textarea>' +
+          '<button type="submit" class="btn btn-primary"><span class="cn-only">发布</span><span class="en-only">Post</span></button>' +
+          '</form>';
+      }
+    }
+
+    function publishAnnouncement() {
+      var titleCn = $id('annTitleCn').value;
+      var titleEn = $id('annTitleEn').value;
+      var bodyCn = $id('annBodyCn').value;
+      var bodyEn = $id('annBodyEn').value;
+      if (!titleCn || !bodyCn) return alert('请填写标题和内容');
+      var announcements = lsGet('cis_announcements', []);
+      announcements.unshift({
+        id: Date.now(),
+        title: { cn: titleCn, en: titleEn },
+        body: { cn: bodyCn, en: bodyEn },
+        date: new Date().toLocaleDateString('zh-CN'),
+        author: currentUser.name
+      });
+      lsSet('cis_announcements', announcements);
+      $id('annTitleCn').value = '';
+      $id('annTitleEn').value = '';
+      $id('annBodyCn').value = '';
+      $id('annBodyEn').value = '';
+      addLog('发布公告', titleCn);
+      loadAnnouncements();
+    }
+
+    function deleteAnnouncement(id) {
+      var reason = currentLang === 'zh' ? prompt('请输入撤回原因：') : prompt('Enter withdrawal reason:');
+      if (reason === null || reason.trim() === '') {
+        alert(currentLang === 'zh' ? '必须填写撤回原因才能删除公告。' : 'A withdrawal reason is required to delete the announcement.');
+        return;
+      }
+      var announcements = lsGet('cis_announcements', []);
+      var target = announcements.find(function(a) { return a.id === id; });
+      announcements = announcements.filter(function(a) { return a.id !== id; });
+      lsSet('cis_announcements', announcements);
+      addLog('撤回公告', 'ID:' + id + ' | 原因: ' + reason + ' | 原内容: ' + (target ? (target.title.cn||'') : ''));
+      loadAnnouncements();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的记录 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('myRecord.html'); loadMyRecord();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">我的记录</span><span class="en-only">My Record</span>
+      </div>
+      <section id="myRecordSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">我的记录</span><span class="en-only">My Record</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="myRecordContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 我的记录 =====
+    function loadMyRecord() {
+      var members = lsGet('cis_members', []);
+      var fees = lsGet('cis_fees', []);
+      var grades = lsGet('cis_grades', {});
+      var attendance = lsGet('cis_attendance', []);
+      var m = members.find(function(x) { return x.id === currentUser.id; });
+      var fee = fees.find(function(f) { return f.memberId === currentUser.id; });
+      var g = grades[currentUser.id] || [0,0,0,0,0,0];
+      var total = g.reduce(function(a,b){return a+b;},0);
+      var myAtt = attendance.filter(function(a) {
+        return a.records && a.records.some(function(r) { return r.memberId === currentUser.id; });
+      });
+
+      var attHtml = myAtt.map(function(a) {
+        var rec = a.records.find(function(r) { return r.memberId === currentUser.id; });
+        var statusCN = rec ? (rec.status === 'present' ? '出席' : rec.status === 'absent' ? '缺席' : rec.status) : '-';
+        return '<tr><td>' + a.date + '</td><td>' + (a.meeting||'') + '</td><td>' + statusCN + '</td></tr>';
+      }).join('') || '<tr><td colspan="3">暂无点名记录</td></tr>';
+
+      $id('myRecordContent').innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">' +
+        '<div class="record-card"><h4><span class="cn-only">姓名</span><span class="en-only">Name</span></h4><p>' + (m ? m.name : '-') + '</p></div>' +
+        '<div class="record-card"><h4><span class="cn-only">学号</span><span class="en-only">Student ID</span></h4><p>' + (m ? m.sid : '-') + '</p></div>' +
+        '<div class="record-card"><h4><span class="cn-only">组别</span><span class="en-only">Group</span></h4><p>' + (m ? m.group : '-') + '</p></div>' +
+        '<div class="record-card"><h4><span class="cn-only">会费状态</span><span class="en-only">Fee Status</span></h4><p>' + (fee ? feeStatusLabel(fee.status, fee.ts) : '<span class="cn-only">未缴</span><span class="en-only">Unpaid</span>') + '</p></div>' +
+        '<div class="record-card"><h4><span class="cn-only">成绩总分</span><span class="en-only">Total Score</span></h4><p>' + scoreBadge(total) + '</p></div>' +
+        '</div>' +
+        '<h4 style="margin-top:20px;"><span class="cn-only">出勤记录</span><span class="en-only">Attendance Record</span></h4>' +
+        '<table><thead><tr><th>日期</th><th>会议</th><th>状态</th></tr></thead><tbody>' + attHtml + '</tbody></table>';
+    }
+
+    function feeStatusLabel(status, ts) {
+      if (status === 'paid') return '<span style="color:#27ae60;font-weight:bold;"><span class="cn-only">已缴</span><span class="en-only">Paid</span></span>';
+      if (status === 'unpaid' && ts) {
+        var now = new Date();
+        var days = Math.floor((now - new Date(ts)) / (1000 * 60 * 60 * 24));
+        if (days > 14) return '<span style="color:#c0392b;font-weight:bold;"><span class="cn-only">严重拖欠</span><span class="en-only">Seriously Overdue</span></span>';
+      }
+      return '<span style="color:#c0392b;"><span class="cn-only">未缴</span><span class="en-only">Unpaid</span></span>';
+    }
+
+    function scoreBadge(total) {
+      var cls = '', txt = '';
+      if (total < 20) { cls = 'score-fail'; txt = '<span class="cn-only">不及格</span><span class="en-only">Fail</span>'; }
+      else if (total < 40) { cls = 'score-pass'; txt = '<span class="cn-only">及格</span><span class="en-only">Pass</span>'; }
+      else { cls = 'score-good'; txt = '<span class="cn-only">良好</span><span class="en-only">Good</span>'; }
+      return '<span class="score-badge ' + cls + '">' + total + '/60 ' + txt + '</span>';
+    }
+  </script>
+</body>
+</html>

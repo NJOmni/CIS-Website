@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>看板 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('dashboard.html'); loadDashboard();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">看板</span><span class="en-only">Dashboard</span>
+      </div>
+      <section id="dashboardSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">看板</span><span class="en-only">Dashboard</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="dashboardContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 看板 =====
+    function loadDashboard() {
+      var members = lsGet('cis_members', []);
+      var attendance = lsGet('cis_attendance', []);
+      var totalMembers = members.length;
+      var totalAtt = attendance.reduce(function(sum, a) { return sum + (a.records ? a.records.length : 0); }, 0);
+      var absentCount = attendance.reduce(function(sum, a) { return sum + (a.records ? a.records.filter(function(r) { return r.status === 'absent'; }).length : 0); }, 0);
+      $id('dashboardContent').innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + totalMembers + '</h3><p><span class="cn-only">总会员</span><span class="en-only">Total Members</span></p></div>' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + totalAtt + '</h3><p><span class="cn-only">点名记录数</span><span class="en-only">Attendance Records</span></p></div>' +
+        '<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #d6dcd4;text-align:center;"><h3>' + absentCount + '</h3><p><span class="cn-only">总缺席人次</span><span class="en-only">Total Absences</span></p></div>' +
+        '</div>';
+    }
+  </script>
+</body>
+</html>

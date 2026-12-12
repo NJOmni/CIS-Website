@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会费 | 创造与发明学会</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body onload="initApp('fee.html'); loadFee();">
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="main">
+      <div class="page-title" id="pageTitle">
+        <span class="cn-only">会费</span><span class="en-only">Fee Management</span>
+      </div>
+      <section id="feeSection" class="content-card">
+        <div class="section-title">
+          <span><span class="cn-only">会费</span><span class="en-only">Fee Management</span></span>
+          <button class="btn btn-outline" onclick="window.location.href='app.html'"><span class="cn-only">返回</span><span class="en-only">Back</span></button>
+        </div>
+        <div id="feeContent"></div>
+      </section>
+    </div>
+    <footer>
+      <p><span class="cn-only">© 2026 创造与发明学会</span><span class="en-only">© 2026 Creative Invention Society</span></p>
+    </footer>
+  </div>
+  <script>
+    // ===== 会费 =====
+    function feeStatusLabel(status, ts, locked) {
+      if (status === 'paid') {
+        if (locked) {
+          return '<span style="color:#27ae60;font-weight:bold;"><span class="cn-only">已缴</span><span class="en-only">Paid</span></span> <span style="color:#c0392b;font-size:0.75rem;"><span class="cn-only">已锁定</span><span class="en-only">Locked</span></span>';
+        }
+        return '<span style="color:#27ae60;font-weight:bold;"><span class="cn-only">已缴</span><span class="en-only">Paid</span></span>';
+      }
+      if (status === 'x') {
+        return '<span style="color:#c0392b;font-weight:bold;"><span class="cn-only">严重拖欠</span><span class="en-only">Seriously Overdue</span></span>';
+      }
+      return '<span style="color:#c0392b;"><span class="cn-only">未缴</span><span class="en-only">Unpaid</span></span>';
+    }
+
+    function loadFee() {
+      var members = lsGet('cis_members', []);
+      var fees = lsGet('cis_fees', []);
+      var locked = lsGet('cis_fee_locked', {});
+      var deadline = lsGet('cis_fee_deadline', null);
+      var canManage = ['treasurer', 'president', 'vicePresident', 'memberVP', 'pastPresident', 'consultant', 'server', 'auditor'].includes(currentUser.role);
+
+      // 自动检测严重拖欠（超过截止日期14天未缴）
+      var autoOverdue = [];
+      var now = new Date();
+      members.forEach(function(m) {
+        var fee = fees.find(function(f) { return f.memberId === m.id; });
+        if (fee && fee.status === 'unpaid' && fee.ts && deadline) {
+          var days = Math.floor((now - new Date(deadline)) / (1000 * 60 * 60 * 24));
+          if (days > 14 && fee.status !== 'x') {
+            autoOverdue.push(m.id);
+          }
+        }
+      });
+      if (autoOverdue.length > 0) {
+        var feeList = lsGet('cis_fees', []);
+        autoOverdue.forEach(function(id) {
+          var f = feeList.find(function(f) { return f.memberId === id; });
+          if (f) f.status = 'x';
+        });
+        lsSet('cis_fees', feeList);
+        var names = autoOverdue.map(function(id) {
+          var m = members.find(function(x) { return x.id === id; });
+          return m ? m.name : id;
+        }).join('、');
+        alert(currentLang === 'zh' ?
+          '自动检测：以下会员会费严重拖欠（超过截止日期14天）：' + names + '\n已自动标记为严重拖欠。' :
+          'Auto-detected seriously overdue members (over 14 days past deadline): ' + names + '\nAlready marked as seriously overdue.');
+        addLog('会费自动标记严重拖欠', names);
+      }
+
+      var html = '<h3 style="text-align:center;"><span class="cn-only">会费管理</span><span class="en-only">Fee Management</span></h3>';
+      if (canManage) {
+        html += '<div style="margin-bottom:16px;text-align:center;">';
+        if (deadline) {
+          html += '<button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;margin-right:8px;" onclick="setFeeDeadline()"><span class="cn-only">设置截止日期</span><span class="en-only">Set Deadline</span></button>';
+        }
+        html += '<button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;color:#c0392b;border-color:#c0392b;margin-left:8px;" onclick="resetAllFees()"><span class="cn-only">全员重置会费</span><span class="en-only">Reset All Fees</span></button>' +
+          '</div>';
+      }
+      html += '<table style="width:100%;margin-top:8px;"><thead><tr><th style="text-align:left;"><span class="cn-only">姓名</span><span class="en-only">Name</span></th><th style="text-align:left;"><span class="cn-only">学号</span><span class="en-only">Student ID</span></th><th style="text-align:center;"><span class="cn-only">状态</span><span class="en-only">Status</span></th>' + (canManage ? '<th style="text-align:center;"><span class="cn-only">操作</span><span class="en-only">Action</span></th>' : '') + '</tr></thead><tbody>';
+      members.forEach(function(m) {
+        var fee = fees.find(function(f) { return f.memberId === m.id; });
+        var isLocked = locked[m.id] === true;
+        var statusLabel = fee ? feeStatusLabel(fee.status, fee.ts, isLocked) : '<span style="color:#c0392b;"><span class="cn-only">未缴</span><span class="en-only">Unpaid</span></span>';
+        var btn = '';
+        if (canManage) {
+          if (fee && fee.status === 'paid' && isLocked) {
+            btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;color:#c0392b;border-color:#c0392b;" onclick="unlockFee(\'' + m.id + '\')"><span class="cn-only">解锁并填写原因</span><span class="en-only">Unlock with Reason</span></button>';
+          } else if (fee && (fee.status === 'unpaid' || fee.status === 'x')) {
+            btn = '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;color:#27ae60;border-color:#27ae60;margin-right:4px;" onclick="markFee(\'' + m.id + '\', \'paid\')"><span class="cn-only">已缴</span><span class="en-only">Paid</span></button>';
+            if (fee.status === 'x') {
+              btn += '<button class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;color:#c0392b;border-color:#c0392b;" onclick="remindAdvisor(\'' + m.id + '\')"><span class="cn-only">提醒顾问</span><span class="en-only">Notify Advisor</span></button>';
+            }
+          }
+        }
+        html += '<tr><td style="text-align:left;">' + m.name + '</td><td style="text-align:left;">' + m.sid + '</td><td style="text-align:center;">' + statusLabel + '</td>' + (canManage ? '<td style="text-align:center;">' + btn + '</td>' : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+      $id('feeContent').innerHTML = html;
+    }
+
+    function markFee(memberId, status) {
+      var fees = lsGet('cis_fees', []);
+      var locked = lsGet('cis_fee_locked', {});
+      var existing = fees.find(function(f) { return f.memberId === memberId; });
+      var now = new Date().toISOString();
+      if (existing) {
+        existing.status = status;
+        if (status === 'unpaid') existing.ts = now;
+        if (status === 'paid') locked[memberId] = true;
+      } else {
+        fees.push({ memberId: memberId, status: status, ts: now });
+        if (status === 'paid') locked[memberId] = true;
+      }
+      lsSet('cis_fees', fees);
+      lsSet('cis_fee_locked', locked);
+      addLog('会费', memberId + ':' + status + (status === 'paid' ? ' [已锁定]' : ''));
+      loadFee();
+    }
+
+    function unlockFee(memberId) {
+      var reason = currentLang === 'zh' ? prompt('请输入解锁并标记未缴的原因：') : prompt('Enter reason for unlocking and marking unpaid:');
+      if (reason === null || reason.trim() === '') {
+        alert(currentLang === 'zh' ? '必须填写原因才能解锁。' : 'Reason is required to unlock.');
+        return;
+      }
+      var fees = lsGet('cis_fees', []);
+      var existing = fees.find(function(f) { return f.memberId === memberId; });
+      if (existing) {
+        existing.status = 'unpaid';
+        existing.ts = new Date().toISOString();
+      }
+      lsSet('cis_fees', fees);
+      var locked = lsGet('cis_fee_locked', {});
+      delete locked[memberId];
+      lsSet('cis_fee_locked', locked);
+      addLog('会费解锁', memberId + ' | 原因: ' + reason);
+      alert(currentLang === 'zh' ? '已解锁并标记为未缴。' : 'Unlocked and marked as unpaid.');
+      loadFee();
+    }
+
+    function setFeeDeadline() {
+      var deadline = prompt(currentLang === 'zh' ? '请输入会费截止日期（YYYY-MM-DD）：' : 'Enter fee deadline (YYYY-MM-DD):');
+      if (deadline === null || deadline.trim() === '') return;
+      lsSet('cis_fee_deadline', deadline.trim());
+      addLog('会费设置截止日期', deadline.trim());
+      alert(currentLang === 'zh' ? '截止日期已设置：' + deadline.trim() : 'Deadline set: ' + deadline.trim());
+      loadFee();
+    }
+
+    function resetAllFees() {
+      var confirmMsg = currentLang === 'zh' ?
+        '确定要重置所有会费吗？所有会员状态将恢复为未缴，旧记录会被保留。' :
+        'Reset all fees? All members will be set to unpaid, old records will be archived.';
+      if (!confirm(confirmMsg)) return;
+      var fees = lsGet('cis_fees', []);
+      var members = lsGet('cis_members', []);
+      var now = new Date().toISOString();
+      var newFees = [];
+      members.forEach(function(m) {
+        newFees.push({ memberId: m.id, status: 'unpaid', ts: now });
+      });
+      lsSet('cis_fees', newFees);
+      lsSet('cis_fee_locked', {});
+      addLog('会费全员重置', '所有会员状态重置为未缴');
+      alert(currentLang === 'zh' ? '所有会费已重置为未缴。' : 'All fees reset to unpaid.');
+      loadFee();
+    }
+
+    function remindAdvisor(memberId) {
+      var members = lsGet('cis_members', []);
+      var m = members.find(function(x) { return x.id === memberId; });
+      addLog('会费提醒顾问', m ? m.name + ' (' + m.sid + ')' : memberId);
+      alert(currentLang === 'zh' ?
+        '已向顾问提醒：会员 ' + (m ? m.name : memberId) + ' 会费严重拖欠，请及时处理。' :
+        'Advisor notified: Member ' + (m ? m.name : memberId) + ' fee is seriously overdue.');
+    }
+  </script>
+</body>
+</html>
